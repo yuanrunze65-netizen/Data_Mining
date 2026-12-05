@@ -1,0 +1,219 @@
+\section{任务4\quad 无监督疾病判断}
+\label{sec:task4}
+
+\subsection{问题描述与定义}
+\label{sec:task4-problem}
+
+甲状腺数据共 3\,772 条，每条记录 6 个经过脱敏处理的指标。训练集 1\,839 条全部来自
+健康个体，测试集 1\,933 条中混杂了患病与健康两类，其中患病 94 条，占 4.86\%。
+训练阶段拿不到任何阳性样本，所以这不是二分类问题，而是一个单类问题：
+只用健康样本刻画"正常"的范围，再把明显落在范围之外的个体判为患病\cite{chandola2009,ruff2021}。
+
+把健康样本记作 $\mathcal X_{\text{tr}}=\{\vect x_i\}_{i=1}^{n}$，待判个体记作 $\vect x$。
+检测器给出打分 $s(\vect x)$，取值越大越异常，判定规则是
+\begin{equation}
+  \hat y(\vect x)=\begin{cases}1, & s(\vect x)\ge\tau,\\ 0, & s(\vect x)<\tau ,\end{cases}
+  \label{eq:task4-rule}
+\end{equation}
+阈值 $\tau$ 也只能由健康样本确定。这里有一个容易被忽略的细节：如果先看测试集的标签再挑阈值，
+得到的 F1 会偏乐观。本实验把阈值固定在"健康样本上名义假阳性率 $\alpha$"这一侧，
+取 $\tau=Q_{1-\alpha}\bigl(\{s(\vect x_i)\}\bigr)$，$\alpha=1\%$，与测试集无关。
+
+两类的代价并不对称。漏掉一个病人（假阴性）的后果远大于把健康人送去复检（假阳性），
+因此评价不能只看准确率：在 4.86\% 的阳性率下，全部判为健康就能得到 95.1\% 的准确率，
+这个数字毫无意义。本实验以 F1 作为选模型的主指标，同时报告召回率、特异度、
+ROC 曲线下面积（AUROC）与平均精度（AP）。AUROC 与 AP 不依赖阈值，用来衡量打分的排序质量；
+AP 在类别极不平衡时比 AUROC 更能区分方法的优劣。
+
+\subsection{数据特点与预处理}
+\label{sec:task4-feature}
+
+六个指标的分布很不一样。表\ref{tab:task4-skew}给出健康样本上的偏度与峰度：
+\texttt{feature\_2} 的偏度 8.22、峰度 104.8，\texttt{feature\_6} 的峰度也达到 40，
+其余三个指标接近对称。这种形状说明正态假设在这些维度上并不成立，
+而马氏距离、高斯混合这类基于协方差的模型恰恰依赖它。
+
+\begin{table}[tbp]
+  \caption{健康样本上六个指标的分布形状}
+  \label{tab:task4-skew}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    指标 & 1 & 2 & 3 & 4 & 5 & 6\\
+    \midrule
+    偏度 & $-0.22$ & 8.22 & 2.65 & 2.00 & 1.26 & 3.97\\
+    峰度 & $-0.92$ & 104.8 & 18.9 & 10.8 & 4.76 & 40.0\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+健康样本并非一团。在训练集上做 $k$ 均值聚类，$k=2$ 的轮廓系数为 0.382，
+$k=3$ 与 $k=4$ 分别只有 0.222 与 0.231，说明健康群体分成两支：
+一支集中在原点附近，另一支的 \texttt{feature\_3}、\texttt{feature\_4}、\texttt{feature\_6}
+同时偏高。这个双峰结构直接决定了后面的建模选择——单一高斯无法描述它，而两个分量的
+混合可以。
+
+指标之间还存在不能忽略的相关性，\texttt{feature\_4} 与 \texttt{feature\_6} 的相关系数为 0.73。
+这一条对方法选择影响很大：如果患病样本恰好沿着这两维的正相关方向整体下移，
+那么协方差矩阵会把这段位移"解释"成正常的联合波动，马氏距离就失去敏感性。
+后文的实验证实了这一点。
+
+预处理只做了两件事：核对缺失与重复（均为 0），以及确认各指标已处在可比的量纲上。
+训练集六维的均值在 $-0.12$ 至 $0.11$ 之间、标准差在 0.17 至 1.01 之间，量纲差异主要来自
+\texttt{feature\_2} 本身方差就小。因此没有再做逐维标准化，否则会把 \texttt{feature\_2}
+放大近 6 倍，让一个重尾指标主导距离计算。这个选择做过对照：在局部离群因子上，
+不缩放时 AUROC 为 0.966，逐维标准化后掉到 0.918。
+
+\subsection{方法}
+\label{sec:task4-method}
+
+共比较六种单类检测器，另加一个集成，覆盖基于距离、基于密度和基于树的三条思路。
+
+\textbf{马氏距离}取健康样本的均值 $\hat{\vect\mu}$ 与协方差 $\hat{\Sigma}$，
+\begin{equation}
+  s_{\text{M}}(\vect x)=(\vect x-\hat{\vect\mu})^{\mathsf T}\hat{\Sigma}^{-1}(\vect x-\hat{\vect\mu}) .
+  \label{eq:task4-maha}
+\end{equation}
+\textbf{对角距离}把 $\hat\Sigma$ 换成对角阵，等价于逐维标准化后取平方和。
+两者只差一个协方差假设，正好用来检验相关性带来的影响。
+
+\textbf{高斯混合}用 $K$ 个分量拟合健康样本的密度，
+\begin{equation}
+  \hat p(\vect x)=\sum_{k=1}^{K}\hat\pi_k\,\mathcal N\bigl(\vect x;\hat{\vect\mu}_k,\hat{\Sigma}_k\bigr),
+  \qquad s_{\text{G}}(\vect x)=-\log\hat p(\vect x).
+  \label{eq:task4-gmm}
+\end{equation}
+分量数按轮廓系数取 $K=2$，对应上一小节观察到的两支。
+期望最大化迭代 500 轮\cite{dempster1977}、协方差加 $10^{-3}$ 的正则项、5 次随机初始化取最优。
+
+\textbf{孤立森林}建 1\,000 棵随机切分树\cite{liu2008}，用样本被孤立的平均路径长度衡量异常程度。
+路径越短说明越容易被单独的切分隔开，异常分定义为
+$s_{\text{I}}(\vect x)=2^{-\mathbb E[h(\vect x)]/c(\psi)}$，其中 $c(\psi)$ 是规模为 $\psi$
+的树的平均路径修正项。子采样比例取 0.5。
+
+\textbf{局部离群因子}比较样本邻域密度与其邻居邻域密度之比\cite{breunig2000}。密度用第 20 个近邻的
+可达距离估计，比值越大说明该点所在区域比周围稀疏。
+
+\textbf{单类支持向量机}在核空间里找一个包含大部分健康样本的最小区域\cite{scholkopf2001}，
+\begin{equation}
+  \min_{\vect w,\xi,\rho}\ \tfrac12\lVert\vect w\rVert^2+\frac{1}{\nu n}\sum_i\xi_i-\rho
+  \quad\text{s.t.}\quad \vect w^{\mathsf T}\phi(\vect x_i)\ge\rho-\xi_i,\ \xi_i\ge0 ,
+  \label{eq:task4-ocsvm}
+\end{equation}
+取 $\nu=0.05$、RBF 核、$\gamma$ 用 scale 启发式。
+
+\textbf{证据集成}把孤立森林、高斯混合与对角距离三个打分各自转成尾概率
+$p_j(\vect x)=\bigl(1+\#\{i:s_j(\vect x_i)\ge s_j(\vect x)\}\bigr)/(n+1)$，
+再取平均负对数 $\frac13\sum_j-\log p_j(\vect x)$。三个检测器的量纲不同，
+转成尾概率之后才可以相加。
+
+阈值一律用五折交叉拟合确定：把训练集分成五份，每次用四份拟合、对留出的一份打分，
+五份的分数拼成一个完整的"留出打分"样本，取它的 99\% 分位作阈值。这样阈值对应的
+假阳性率是在检测器没见过的健康个体上量出来的，不会因为自评而偏低。
+
+\subsection{实验结果分析}
+\label{sec:task4-result}
+
+表\ref{tab:task4-results}是测试集上的结果，所有方法共用 $\alpha=1\%$ 这一约定。
+高斯混合的 F1 最高，为 0.820，判出 82 例患病、24 例误报、漏掉 12 例。
+孤立森林的 AUROC 最高（0.980），但阈值处的召回只有 78.7\%，F1 落到 0.800。
+两者的差别不在排序能力，而在同一假阳性预算下把阈值放在哪里：高斯混合的分数在
+患病一侧更集中，阈值截断时抓到的阳性更多。
+
+\begin{table}[tbp]
+  \caption{任务4测试集结果（$\alpha=1\%$，1\,839 例健康、94 例患病）}
+  \label{tab:task4-results}
+  \centering
+  \setlength{\tabcolsep}{3.2pt}
+  \begin{tabular}{@{}lrrrrrr@{}}
+    \toprule
+    方法 & AUROC & AP & 召回 & 特异度 & F1 & 准确率\\
+    \midrule
+    高斯混合 & 0.9766 & \textbf{0.8334} & 0.872 & 0.9869 & \textbf{0.820} & 0.981\\
+    孤立森林 & \textbf{0.9798} & 0.8275 & 0.787 & 0.9908 & 0.800 & 0.981\\
+    证据集成 & 0.9788 & \textbf{0.8379} & 0.830 & 0.9859 & 0.788 & 0.978\\
+    对角距离 & 0.9757 & 0.8052 & 0.734 & 0.9869 & 0.738 & 0.975\\
+    马氏距离 & 0.9719 & 0.7944 & 0.702 & 0.9859 & 0.710 & 0.972\\
+    局部离群因子 & 0.9658 & 0.7579 & 0.617 & 0.9886 & 0.671 & 0.971\\
+    单类 SVM & 0.9574 & 0.7480 & 0.500 & 0.9935 & 0.614 & 0.969\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.94\textwidth]{thyroid_scores}
+  \caption{高斯混合的判分。(a) 两类样本的得分分布，虚线为健康样本 1\% 分位阈值；
+    (b) 该阈值下的混淆矩阵}
+  \Description{Left: overlapping score histograms on a logarithmic axis, with the threshold marked; right: a confusion matrix with 1815, 24, 12 and 82 in the four cells.}
+  \label{fig:task4-scores}
+\end{figure*}
+
+图\ref{fig:task4-scores}(a) 把两类得分画在对数轴上。健康样本的得分集中在 0.5 到 20 之间，
+患病样本整体右移，中位数在 70 附近，但左侧有一条拖到 3 以下的尾巴——这正是漏判的来源。
+(b) 的混淆矩阵显示，24 例误报对应 1.3\% 的假阳性率，比名义值 1\% 略高，
+说明测试集里的健康个体比训练集更"靠外"一点，这与 \texttt{feature\_2} 在测试集上
+尾部更厚相符。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.94\textwidth]{thyroid_curves}
+  \caption{四种检测器在测试集上的排序能力。(a) ROC 曲线，图例括号内为平均精度；
+    (b) 精确率—召回率曲线，虚线为阳性率基准}
+  \Description{Two panels: ROC curves rising steeply to the top-left corner for four detectors, and precision-recall curves staying above 0.8 until recall exceeds 0.7.}
+  \label{fig:task4-curves}
+\end{figure*}
+
+图\ref{fig:task4-curves}给出四条曲线。四条 ROC 都在左上角堆积，差异主要体现在
+假阳性率 0 到 0.05 这一小段，肉眼不易分辨；精确率—召回率曲线把差距拉开了，
+高斯混合与证据集成在召回 0.8 之前都保持在 0.85 以上，单类 SVM 从一开始就掉到 0.5 附近。
+单类 SVM 的表现最差，原因不在核函数，而在 $\nu=0.05$ 这个先验设定：
+它要求模型把 5\% 的健康样本也划到边界之外，边界因此被撑得过宽，患病样本反而落在了里面。
+
+表\ref{tab:task4-threshold}考察阈值本身的影响。名义假阳性率从 0.5\% 放宽到 5\%，
+高斯混合的 F1 依次为 0.791、0.820、0.772、0.615，在 1\% 处取到最大值。
+这说明 1\% 这个先验选择是合适的：再收紧会漏掉更多病人，再放宽则误报增长得更快。
+5\% 那一列更说明问题，所有方法的 F1 都明显下滑，因为此时误报数（约 92 例）
+已经和患病数（94 例）相当，精确率被拉低到 0.5 以下。
+
+\begin{table}[tbp]
+  \caption{名义假阳性率对 F1 的影响}
+  \label{tab:task4-threshold}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    方法 & 0.5\% & 1\% & 2\% & 5\%\\
+    \midrule
+    高斯混合 & 0.791 & \textbf{0.820} & 0.772 & 0.615\\
+    孤立森林 & 0.779 & 0.800 & 0.770 & 0.640\\
+    证据集成 & 0.782 & 0.788 & 0.751 & 0.638\\
+    对角距离 & 0.722 & 0.738 & 0.735 & 0.632\\
+    马氏距离 & 0.711 & 0.710 & 0.726 & 0.637\\
+    单类 SVM & 0.493 & 0.614 & 0.659 & 0.686\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+马氏距离的表现值得单独说。它是教科书里最标准的单类方法，这里却只有 0.710 的 F1，
+比对角的 0.738 还低。原因在 4.1 节提到的相关系数：\texttt{feature\_4} 与
+\texttt{feature\_6} 正相关 0.73，而患病样本在这两维上同时下降，位移方向恰好落在
+协方差矩阵的主轴附近。马氏距离用 $\hat\Sigma^{-1}$ 做白化，正好沿着这个方向把距离压小，
+于是本该异常的点被判成正常。把协方差换成对角阵，等于放弃这个白化，反而保留了信号。
+这个对比说明协方差估计并不总是帮忙，当异常方向与正常数据的相关结构重合时，它会掩盖异常。
+高斯混合能拿到最好结果，也是同一个道理：两个分量各自有独立的协方差，模型不必用一个
+全局的椭圆去覆盖双峰分布，患病区域就不会被"摊平"。
+
+AUROC 停在 0.98 附近，还能不能更高？为了弄清差距来自哪里，做了一个参照实验：
+允许使用测试集标签训练判别模型，逻辑回归能到 0.992，梯度提升能到 1.000。
+也就是说，特征本身足以把两类几乎完全分开，缺的是标签——单类方法只能从"偏离正常有多远"
+这一个角度判断，无法知道哪一段偏离才是疾病。这个上限实验只用于诊断，
+不能作为提交模型：训练集里没有阳性样本，任何用到标签的做法都不符合题目设定。
+
+还有两处局限。训练集与测试集的健康个体分布并不完全一致，
+\texttt{feature\_2} 在测试集上的 99\% 分位是 0.95，训练集只有 0.61，
+这种漂移会让固定阈值下的实际假阳性率高于名义值（本例 1.3\% 对 1\%）。
+若要上线，阈值应随新数据的健康人群分布定期重标定。另外，94 例阳性只能给出较宽的
+置信区间，高斯混合的 AUROC 95\% 区间为 $[0.947,0.993]$，F1 为 $[0.757,0.869]$，
+方法之间的排序在这个区间内有重叠的部分，不能把 0.02 的 F1 差距看得太重。

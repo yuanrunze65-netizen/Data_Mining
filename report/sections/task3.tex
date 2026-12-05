@@ -1,0 +1,233 @@
+\section{任务3\quad 时间序列预测}
+\label{sec:task3}
+
+\subsection{问题描述与定义}
+\label{sec:task3-problem}
+
+课程数据是德国某气象站 2020 年 1 月 1 日至 7 月 1 日的连续观测，采样间隔 10 分钟，
+共 26\,200 条记录、21 个气象指标，另有一列记录时刻\cite{moeller2020}。题目要求的任务是：已知 $t$ 时刻之前
+两小时的观测，即 12 个时间点上的全部 21 个指标，给出 $t+1$ 时刻的二氧化碳浓度。
+
+把窗口写成矩阵 $\tensor{X}_t\in\mathbb R^{12\times21}$，行沿时间排列，列对应指标，
+$y_t$ 表示 $t+1$ 时刻的 CO$_2$ 浓度。预测器 $f_\theta$ 由参数 $\theta$ 确定，
+在训练集上以均方误差为目标：
+\begin{equation}
+  \hat\theta=\arg\min_{\theta}\ \frac{1}{N}\sum_{t}\bigl(y_t-f_\theta(\tensor{X}_t)\bigr)^2 .
+  \label{eq:task3-objective}
+\end{equation}
+
+直接拟合 $y_t$ 会碰到一个障碍：CO$_2$ 的方差主要来自季节尺度的缓慢漂移，半年内的月均浓度
+从 1 月的 431 ppm 降到 6 月的 426 ppm，而相邻两个时间点之差的标准差只有 2.3 ppm。回归器若把窗口末值
+当作输出，就已经能拿到很高的拟合优度，梯度信息反而被淹没。本实验因此让所有模型预测增量。
+记锚点 $a_t$ 为窗口末端（$t$ 时刻）的 CO$_2$ 实测值，模型学习
+\begin{equation}
+  \Delta_t=y_t-a_t,\qquad \hat y_t=a_t+\hat\Delta_t ,
+  \label{eq:task3-increment}
+\end{equation}
+而 $\hat\Delta_t\equiv0$ 恰好是持久化基线。对比表中的每个模型都在同一个增量目标上竞争，
+差别只在于如何估计 $\Delta_t$。这样处理之后，一个模型优于持久化，就意味着它确实从窗口里
+读出了锚点之外的信息，而不是借了序列自相关的光。
+
+评价沿用回归任务的四项指标。对测试集的 $M$ 个窗口，
+\begin{equation}
+  \begin{aligned}
+    \operatorname{RMSE}&=\sqrt{\frac1M\sum_{t}(y_t-\hat y_t)^2},\\
+    \operatorname{MAE}&=\frac1M\sum_{t}\lvert y_t-\hat y_t\rvert .
+  \end{aligned}
+  \label{eq:task3-metrics}
+\end{equation}
+另有平均绝对百分比误差 MAPE 与决定系数 $R^2$。RMSE 对大误差更敏感，是本实验选定模型的主指标；
+MAE 与 MAPE 用来观察误差的典型量级。
+
+\subsection{数据预处理与训练测试划分}
+\label{sec:task3-preprocess}
+
+数据里有几处需要先处理，否则会直接污染训练。表\ref{tab:task3-audit}列出核查结果。
+
+\begin{table}[tbp]
+  \caption{气象数据的质量核查与处理}
+  \label{tab:task3-audit}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}llr@{}}
+    \toprule
+    问题 & 处理 & 数量\\
+    \midrule
+    CO$_2$ 哨兵值 $-9999$ & 置为缺失后插值 & 34\\
+    光合有效辐射哨兵值 & 置为缺失后插值 & 10\\
+    风速哨兵值 & 置为缺失后插值 & 1\\
+    重复时间戳 & 保留首条 & 1\\
+    缺失采样点 & 按 10 分钟网格补齐 & 9\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+哨兵值 $-$9999 集中在 2020 年 2 月 20 日 7:30 至 13:00，是一段 34 个采样点的连续中断，
+折合 5.7 小时。另有 2020 年 5 月 29 日 9:40 至 11:00 缺 9 个采样点，以及 1 个重复时间戳。
+处理办法是把哨兵值置为缺失，按 10 分钟等间隔重建时间轴，再用时间加权线性插值补齐，
+共修补 53 个点。插值只是为了让序列连续，不能当作观测：凡是窗口内含有修补点的样本，
+一律从训练与评价中剔除。26\,195 个候选窗口中有 165 个落进这个范围，余下 26\,030 个。
+
+标准化按指标逐个进行，均值与标准差只取训练段统计量，再套用到验证段与测试段，
+避免未来信息经标准化泄漏。滑窗长度取题目规定的 12，步长 1。划分按时间顺序切分，
+不随机打乱\cite{hyndman2021}：前 70\% 作训练（18\,269 个窗口），随后 10\% 作验证（2\,606 个），
+最后 20\% 作测试（5\,155 个）。验证段用于选择模型与超参数，测试段只参与最终评价。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.94\textwidth]{weather_series}
+  \caption{CO$_2$ 序列。(a) 全长记录与训练、验证、测试三段的划分；(b) 其中一周的放大，
+    日内循环的幅度约 28 ppm}
+  \Description{Panel (a) plots the six-month CO2 series with the train, validation and test blocks shaded; panel (b) zooms into one week and shows a clear daily cycle.}
+  \label{fig:task3-series}
+\end{figure*}
+
+图\ref{fig:task3-series} 把处理后的序列画出来。(a) 中标出了三段的边界，
+5 月至 7 月的振幅明显大于年初，这一点后面还会用到；(b) 放大一周，日内循环的形状很规整：
+夜间持续积累，清晨 6 时前后达到峰值，午后边界层抬升把浓度压到 15 时左右的低谷。
+按小时平均计算的峰谷差为 27.5 ppm，而单日的实测极差常在 50 ppm 以上，
+可见叠在日内循环上的短时波动并不小。
+
+窗口本身只有 $12\times21=252$ 个数，但序列的局部形状需要显式表达，因此在窗口之外
+另构造了 151 维特征，见表\ref{tab:task3-features}。滚动统计的时长取 3、6、12、36、72、144 步，
+覆盖半小时到一整天；偏离量指当前值与 36、72、144 步滚动均值之差，用来描述相对于日内
+基线的位置。时刻用 1、2、4 阶谐波编码，年积日用 1 阶，这样模型能区分清晨的累积段与
+午后的混合段。其余 20 个气象指标各取当期值、12 步均值、1 步变化和 3 步变化，
+共 80 维，提供风、辐射、温湿度的同期信息。
+
+\begin{table}[tbp]
+  \caption{窗口之外构造的特征（共 151 维）}
+  \label{tab:task3-features}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lr p{4.9cm}@{}}
+    \toprule
+    组别 & 维数 & 内容\\
+    \midrule
+    CO$_2$ 滞后 & 12 & $t,t-1,\ldots,t-11$\\
+    增量滞后 & 12 & $\Delta$ 的 12 阶滞后\\
+    滚动统计 & 36 & 6 种时长下的均值、标准差、最小、最大、增量均值、增量标准差\\
+    日内偏离 & 3 & 与 36、72、144 步滚动均值之差\\
+    时刻编码 & 8 & 日周期 1、2、4 阶谐波，年周期 1 阶\\
+    气象指标 & 80 & 20 个指标 $\times$ 当期、12 步均值、1 步变化、3 步变化\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{模型与训练}
+\label{sec:task3-method}
+
+本实验比较五种估计增量 $\Delta_t$ 的方式，覆盖线性、树模型与循环网络三类归纳偏置。
+
+\textbf{岭回归}在 151 维特征上做带 $L_2$ 惩罚的最小二乘\cite{hoerl1970}，闭式解
+$\hat{\vect w}=(\vect X^{\mathsf T}\vect X+\alpha\vect I)^{-1}\vect X^{\mathsf T}\vect{\Delta}$，
+$\alpha=1$。它的作用是把增量近似成窗口特征的线性组合，是检验特征是否携带线性信号的基准。
+
+\textbf{梯度提升}用直方图分裂的回归树做加法模型\cite{friedman2001}，逐轮拟合当前残差的负梯度，
+学习率 $0.05$、最多 63 个叶结点、叶内最少 20 个样本，靠 10\% 的内部验证集早停。
+树模型可以自己挑出有用的交互，例如"清晨且前一小时在上升"这类组合条件。
+
+\textbf{极端随机树}建 400 棵完全随机分裂的树再平均\cite{geurts2006}。它与梯度提升的差别在于用方差换取偏差，
+对连续量之间的平滑关系拟合得更稳，在大样本上不容易过拟合。
+
+\textbf{GRU} 直接吃 $12\times21$ 的原始窗口，不经过手工特征\cite{cho2014,coursenn}。输入按训练段逐通道标准化，
+一层 64 个隐单元，输出层接一个标量，Adam 优化、学习率 $3\times10^{-3}$、批大小 256，
+按验证损失早停。循环网络的价值在于让模型自己决定 12 个时间点各读多少，
+而不必事先规定滚动窗口的长度。
+
+\textbf{等权集成}把上述四个模型的增量预测直接平均。四个模型的特征、损失和优化方式都不同，
+平均之后单模型特有的随机波动会被压掉一部分。
+
+所有实验固定随机种子 2026，在 CPU 上运行。表\ref{tab:task3-setup}汇总主要设置。
+单次训练耗时分别为岭回归 0.3 秒、梯度提升 3.6 秒、极端随机树 3.4 秒、GRU 16.7 秒
+（17 轮早停），计算量对这类问题不构成约束。
+
+\begin{table}[tbp]
+  \caption{候选模型与主要设置}
+  \label{tab:task3-setup}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lll@{}}
+    \toprule
+    模型 & 输入 & 关键设置\\
+    \midrule
+    持久化 & 锚点 & 无参数\\
+    岭回归 & 151 维 & $\alpha=1$\\
+    梯度提升 & 151 维 & 63 叶，学习率 0.05，早停\\
+    极端随机树 & 151 维 & 400 棵，叶内 4 样本\\
+    GRU & $12\times21$ & 64 隐单元，Adam，早停\\
+    等权集成 & 四者增量 & 算术平均\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{实验结果与分析}
+\label{sec:task3-result}
+
+表\ref{tab:task3-results}给出测试段 5\,155 个窗口上的结果。选模型只看验证段：
+五个模型的验证 RMSE 落在 2.583 至 2.692 之间，最大差距 4.2\%，其中极端随机树与等权集成
+只差 0.004 ppm，远低于重复训练带来的波动。在这种情形下按验证 RMSE 挑一个"最优"没有
+实际意义，本实验取等权集成作为主模型，理由是它对单个模型的随机波动不敏感。
+
+\begin{table}[tbp]
+  \caption{任务3测试段结果（5\,155 个窗口，CO$_2$ 单位 ppm）}
+  \label{tab:task3-results}
+  \centering
+  \setlength{\tabcolsep}{4pt}
+  \begin{tabular}{@{}lrrrr@{}}
+    \toprule
+    模型 & RMSE & MAE & MAPE(\%) & $R^2$\\
+    \midrule
+    持久化 & 3.410 & 1.886 & 0.428 & 0.9775\\
+    岭回归 & 3.260 & 1.837 & 0.417 & 0.9794\\
+    梯度提升 & 3.275 & 1.821 & 0.412 & 0.9792\\
+    极端随机树 & 3.248 & 1.794 & 0.406 & 0.9796\\
+    GRU & 3.249 & 1.784 & 0.404 & 0.9795\\
+    等权集成 & \textbf{3.218} & \textbf{1.768} & \textbf{0.400} & \textbf{0.9799}\\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+集成模型把 RMSE 从持久化的 3.410 降到 3.218，降幅 5.6\%；MAE 从 1.886 降到 1.768，
+$R^2$ 升到 0.9799。图\ref{fig:task3-predictions}(a) 取测试段前四天，三条曲线几乎重合，
+说明模型抓住了日内循环的相位与幅度；差异出现在转折处，梯度提升与集成在清晨陡升段
+比持久化更早跟上，而在尖峰处仍然滞后一两个采样点。图\ref{fig:task3-predictions}(b)
+的散点沿对角线分布，偏离主要发生在观测值高于 460 ppm 的一侧，也就是突增事件；
+(c) 的残差直方图以零为中心，两侧长尾延伸到 $\pm10$ ppm 以上。
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=.94\textwidth]{weather_predictions}
+  \caption{测试段的预测表现。(a) 前四天的观测与两条曲线；(b) 逐窗口的观测—预测配对；
+    (c) 测试段残差分布}
+  \Description{Three panels: a four-day trace where observed and predicted curves nearly coincide, a scatter of observed against predicted along the identity line, and a residual histogram centred at zero with tails to plus and minus ten ppm.}
+  \label{fig:task3-predictions}
+\end{figure*}
+
+RMSE 停留在 3.2 ppm 左右，需要解释清楚它是不是方法没做到位。把 $t+1$ 时刻的增量
+单独拿出来看：测试段 $\Delta_t$ 的中位数是 0，四分位距只有 $\pm0.8$ ppm，1\% 与 99\% 分位
+却分别是 $-10.7$ 与 $+11.3$ ppm。分布中间很窄、两端很长，是典型的尖峰型噪声。
+排序后取绝对值最大的 1\% 窗口，这 52 个样本贡献了全部平方误差的 29.5\%。换句话说，
+RMSE 的三成由五十几次难以预兆的突增或骤降决定，这些时刻往往对应风向突变或局地排放，
+窗口内的气象量并不能提前给出征兆。剔除这 1\% 之后，集成的 RMSE 降到 2.715。
+
+再看一个更严格的下界。只用时刻表信息，即用训练段拟合"每个 10 分钟时段的增量均值"，
+在测试段上得到的 RMSE 是 3.350。这相当于一个把日内循环学到极致、但完全不看其他指标的
+模型。集成模型的 3.218 低于这条线 4.0\%，说明它确实用上了时刻之外的信息，包括窗口内的
+变化趋势和同期风速、辐射。剩下的 3.2 ppm 与刚才那条噪声地平线已经贴得很近。
+
+四类模型的差距在 0.03 ppm 以内，值得说明它们各自错在哪里。预测竞赛的经验是，
+同一量级上的名次差异往往落在置信区间里\cite{makridakis2018}，这里的具体差别如下。
+岭回归是线性模型，无法表达
+"清晨上升快、傍晚回落慢"这种非对称形状，MAE 最高。梯度提升和极端随机树的差别落在
+树的生长方式上，前者逐轮纠错、后者独立平均，两者在测试段相差 0.027 ppm，属于同一水平。
+GRU 的输入是原始 21 个指标，没有滚动统计，理论上信息更全，但它只有 17 轮就早停，
+训练样本 1.8 万，容量还没用满；换成更长的训练或更大的隐层，验证损失反而上升。
+把四者平均之后，误差没有互相抵消到更低，但也没有被最差的那个拖住，
+这在对冲单模型风险时是有价值的。
+
+实验还有两点局限。第一，划分是单次的时间顺序切分，测试段从 5 月 25 日到 7 月 1 日，
+恰好是全年 CO$_2$ 波动最大的时段（该段增量的标准差为 3.41 ppm，1 月只有 1.92 ppm），
+因此表\ref{tab:task3-results}的绝对误差比全年平均水平偏高，模型之间的相对次序则不受影响。
+第二，增量分布的重尾使得 RMSE 对少数事件高度敏感，若以 MAE 为准，各模型的排序会略有不同
+（GRU 的 MAE 反而低于梯度提升）。报告同时列出两项指标，正是为了让这种敏感性可见。
