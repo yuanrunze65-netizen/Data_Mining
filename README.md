@@ -44,6 +44,20 @@ python src/figures.py
 
 任务 1 拟合时仅使用图像，类别标签只在评价时读取。任务 2 只使用课程训练集做分层五折验证与阈值选择，测试标签仅在评价时读取。
 
+## 复现任务 3 和任务 4
+
+两个任务相互独立，数据分别位于 `DM_2026_Dataset/weather.csv` 与 `DM_2026_Dataset/thyroid/thyroid/`。在仓库根目录执行：
+
+```sh
+python src/T3-weather/weather.py
+python src/T4-thyroid/thyroid.py
+python src/figures_t3t4.py
+```
+
+任务 3 读取原始 CSV，把 `-9999` 哨兵值置为缺失后按 10 分钟网格重建时间轴，滑窗取 12 步，按时间顺序切成 70%/10%/20% 的训练、验证与测试段。任务 4 只使用 `train-set.csv` 的健康样本拟合单类检测器，阈值由训练集内五折交叉拟合确定，`test-set.csv` 的标签只在评估时读取。逐窗口预测与评价指标写入 `results/`，绘图脚本只读这些固化结果，不重新训练。
+
+任务 4 的 `--root` 默认指向 `DM_2026_Dataset/thyroid/thyroid/`，解压成扁平一层时也能自动识别。任务 3 在未安装 PyTorch 的环境下可加 `--no-sequence` 跳过 GRU。
+
 ## 选做二：企业财务问答
 
 [选做二运行说明](src/T5-FinanceQA/README.md)包含数据准备、Flash 作答、Pro 独立评测和实验输出位置。正式测试 19 题均已作答，17 题获得课程检查器支持（89.5%）。查看[报告 PDF](report/financeqa-report.pdf)和 [LaTeX 源码](report/financeqa-report.tex)，正文可合入小组总报告。准备好 report/fonts 后，在 report/ 下执行：

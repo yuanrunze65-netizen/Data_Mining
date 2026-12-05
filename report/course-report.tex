@@ -4,7 +4,7 @@
 \usepackage{styles/course-report}
 \graphicspath{{figures/}}
 
-\title[图像聚类与工业缺陷检测]{图像聚类与工业缺陷检测\texorpdfstring{\\}{ · }数据挖掘导论课程报告（任务1与任务2）}
+\title[聚类、异常检测与时间序列预测]{聚类、异常检测与时间序列预测\texorpdfstring{\\}{ · }数据挖掘导论课程报告（任务1至任务4）}
 \input{authors}
 
 \makeatletter
@@ -12,16 +12,62 @@
 \makeatother
 
 \begin{abstract}
-本报告使用课程提供的工业图像完成两项实验。图像聚类在冻结的 ResNet-50 特征中融合图像语义、纹理和颜色，随后在局部尺度近邻图上做谱聚类。600 张图像全部与参考类别匹配，调整兰德指数和归一化互信息均为 1.000。异常检测将图像块到正常样本库的最近邻距离与整图支持向量机的判别分数结合。融合权重和阈值由训练集五折验证确定。榛子和拉链两类的独立测试集共 102 张图像，融合模型全部判对，两类的 AUROC、AP 和 F1 均为 1.000。对照实验比较了特征表示、聚类方法和两个异常检测分支。
-\par\noindent\textbf{关键词}\quad 图像聚类、谱聚类、异常检测、最近邻、支持向量机
+本报告完成四项必做任务，数据分别为工业图像、气象观测与甲状腺化验记录。
+
+任务 1 在冻结的 ResNet-50 特征中融合图像语义、纹理和颜色，随后在局部尺度近邻图上做谱聚类。
+600 张图像全部与参考类别匹配，调整兰德指数和归一化互信息均为 1.000。
+任务 2 将图像块到正常样本库的最近邻距离与整图支持向量机的判别分数结合，
+融合权重和阈值由训练集五折验证确定；榛子和拉链两类的独立测试集共 102 张图像，
+融合模型全部判对，两类的 AUROC、AP 和 F1 均为 1.000。
+
+任务 3 用过去两小时（12 个时间点）的 21 项观测预测下一时刻的二氧化碳浓度。
+数据经哨兵值清洗后按时间顺序切成 70\%/10\%/20\%，所有模型统一预测相对窗口末值的增量，
+使持久化基线成为零增量的退化情形。岭回归、梯度提升、极端随机树、门控循环单元及其等权集成
+在测试段上的 RMSE 为 3.260、3.275、3.248、3.249 与 3.218 ppm，集成模型的 $R^2$ 为 0.9799，
+比持久化基线降低 5.6\%。绝对值最大的 1\% 窗口贡献了 29.5\% 的平方误差，构成误差的主要来源。
+
+任务 4 在 1\,839 条全部为健康个体的记录上训练单类检测器，判别 1\,933 条测试记录
+（患病 94 条，阳性率 4.86\%）。阈值由训练集的五折交叉拟合在名义假阳性率 1\% 处确定，
+不使用测试标签。两分量高斯混合取得 AUROC 0.977、平均精度 0.833、F1 0.820，
+误报 24 例、漏报 12 例。文中说明 \texttt{feature\_4} 与 \texttt{feature\_6} 之间 0.73 的
+相关性为何会让马氏距离漏判，并比较了孤立森林、局部离群因子与单类支持向量机。
+
+\par\noindent\textbf{关键词}\quad 图像聚类；谱聚类；异常检测；时间序列预测；梯度提升；
+单类分类；高斯混合
+
 \par\medskip
 {\normalfont\zihao{5}\noindent\textbf{Abstract}\quad
-We study image clustering and industrial anomaly detection on the supplied course datasets.
-Locally scaled spectral clustering combines semantic, texture, and colour features. It recovers all six reference classes across 600 images.
-For anomaly detection, we combine nearest-neighbour scores from a normal patch bank with image-level SVM scores.
-Five-fold validation on the training set determines the fusion and thresholds.
-The detector classifies all 102 held-out hazelnut and zipper images correctly, with AUROC, AP, and F1 of 1.000 for each product.
-\par\noindent\raggedright\textbf{Key words}\quad image clustering, spectral clustering, anomaly detection, nearest neighbours, support vector machine\par}
+This report completes the four required tasks, using industrial images, meteorological
+observations and thyroid laboratory records.
+
+Task 1 fuses image semantics, texture and colour in frozen ResNet-50 features and then runs
+spectral clustering on a locally scaled nearest-neighbour graph. All 600 images match the
+reference classes, with adjusted Rand index and normalised mutual information of 1.000.
+Task 2 combines patch-to-normal-bank nearest-neighbour distances with an image-level support
+vector machine. Five-fold validation on the training set fixes the fusion weights and the
+threshold; all 102 held-out hazelnut and zipper images are classified correctly, with AUROC,
+average precision and F1 of 1.000 for both products.
+
+Task 3 forecasts carbon dioxide one step ahead from a two-hour window of 21 indicators.
+After repairing sentinel values, the record is split chronologically into 70/10/20 percent.
+Every model predicts the increment over the last observed value, so that the persistence
+baseline is the degenerate zero-increment case. Ridge regression, gradient boosting,
+extremely randomised trees, a gated recurrent unit and their equal-weight ensemble reach test
+RMSE of 3.260, 3.275, 3.248, 3.249 and 3.218 ppm; the ensemble attains $R^2$ of 0.9799, a
+5.6\% reduction against persistence. The largest one percent of absolute errors account for
+29.5\% of the squared error.
+
+Task 4 trains one-class detectors on 1\,839 healthy records and screens 1\,933 test records
+containing 94 diseased cases (4.86\% prevalence). Thresholds are set at a nominal one percent
+false-positive rate by five-fold cross-fitting inside the training set, without touching test
+labels. A two-component Gaussian mixture reaches AUROC 0.977, average precision 0.833 and F1
+0.820, with 24 false alarms and 12 missed cases. The report explains why the 0.73 correlation
+between \texttt{feature\_4} and \texttt{feature\_6} makes Mahalanobis distance miss cases, and
+compares isolation forest, local outlier factor and a one-class support vector machine.
+
+\par\noindent\raggedright\textbf{Key words}\quad image clustering; spectral clustering;
+anomaly detection; time-series forecasting; gradient boosting; one-class classification;
+Gaussian mixture\par}
 \end{abstract}
 
 \begin{document}
@@ -30,15 +76,26 @@ The detector classifies all 102 held-out hazelnut and zipper images correctly, w
 \section{引言}
 课程绪论把聚类表述为根据特征空间的距离划分样本，把异常检测表述为从正常行为中识别有实际意义的偏离\cite{courseintro}。在本次作业中，第一项任务需要区分电缆、瓷砖等外观差异较大的产品，第二项任务需要在同种产品内部识别缺陷。前者关注整图的相似性，后者还要保留缺陷附近的局部特征。
 
-两项实验使用作业指定数据与划分。读入时只枚举实际图像目录下的 PNG 文件。聚类集原始分辨率为 $800^2$ 至 $1024^2$ 像素，异常检测集均为 $1024\times1024$ 像素。对解码后的 RGB 像素计算 SHA-256，聚类集无完全重复图像，两类异常检测数据的训练集和测试集之间也无像素完全相同的图像。该核验只覆盖精确重复。实验使用 Python 3.12、PyTorch 2.5.1 和 scikit-learn 1.9.1，在 CPU 上运行，主随机种子设为 2026。
+后两项任务把同一套思路换到非图像的数据上。第三项任务给出某气象站半年、每 10 分钟一条的 21 项观测，要求用过去两小时预测下一时刻的二氧化碳浓度，考察的是序列的自相关结构与回归模型的选择；第四项任务只有健康个体的化验记录，要在没有阳性样本的条件下把患病个体挑出来，属于单类设定下的异常检测。四项任务合起来覆盖了划分、预测与判别三类问题，也都需要把"模型能做到什么"与"数据本身允许多好"分开说清楚。
+
+前两项实验使用作业指定数据与划分。读入时只枚举实际图像目录下的 PNG 文件。聚类集原始分辨率为 $800^2$ 至 $1024^2$ 像素，异常检测集均为 $1024\times1024$ 像素。对解码后的 RGB 像素计算 SHA-256，聚类集无完全重复图像，两类异常检测数据的训练集和测试集之间也无像素完全相同的图像。该核验只覆盖精确重复。
+
+两项图像实验使用 Python 3.12、PyTorch 2.5.1 和 scikit-learn 1.9.1；任务 3 与任务 4使用 Python 3.13.7、scikit-learn 1.8.0 和 PyTorch 2.9.1。全部计算在 CPU 上完成，主随机种子统一设为 2026。四项任务的源码分别位于 \texttt{src/} 下对应的任务目录，图表由各自的绘图脚本根据固化下来的预测文件重绘，不需要重新训练。
 
 \input{sections/task1}
 \input{sections/task2}
+\input{sections/task3}
+\input{sections/task4}
 
 \section{结论}
 在课程聚类集上，颜色与纹理已足以把六类产品分开。局部尺度谱聚类给出了同样的划分，五种邻域大小和十次随机初始化的复算结果一致。在异常检测中，整图深度特征和正常图像块分别提供了互补的判断依据。融合模型在训练折上的排序指标最高，并在独立测试集中与局部模型取得相同的满指标结果。对这批图像而言，局部模型也是准确的实现选择。若后续加入新的成像条件或缺陷类型，应重新检查分数分离程度和判定阈值。
 
+任务 3 把 CO$_2$ 的一步预测转化为增量回归，五个模型的测试 RMSE 在 3.22 至 3.28 ppm 之间，等权集成为 3.218 ppm。误差的构成同样值得注意：增量分布中间窄、两端长，1\% 的极端窗口占了近三成平方误差；只用时刻表信息的下界是 3.350 ppm，模型低于这条线 4.0\%，说明窗口内的趋势与同期气象量确实提供了额外信息。若要把误差再压低，靠换更复杂的网络意义不大，需要引入外生气象场或把目标改成区间与分位数。
+
+任务 4 在只有健康样本的条件下比较了六种单类检测器。两分量高斯混合在 1\% 名义假阳性率下取得 F1 0.820、AUROC 0.977，误报 24 例、漏报 12 例。马氏距离的表现反而低于放弃协方差的对角距离，原因是患病位移恰好落在 \texttt{feature\_4} 与 \texttt{feature\_6} 的正相关方向上，被协方差逆矩阵白化掉了；这提醒我们，单类方法里的协方差估计并非总是帮忙。参照实验显示若允许使用标签，梯度提升可以把两类完全分开，说明 0.98 的 AUROC 是缺少标签的代价，而不是特征不足。
+
+四项工作共同的局限在于评估的稳定性。图像实验的测试集规模小，满指标结果不宜外推；气象实验的测试段落在波动最大的季节，绝对误差偏高；疾病判断的阳性样本只有 94 例，方法之间 0.02 的 F1 差距在置信区间内有重叠。若要继续推进，图像任务需要更多成像条件，序列任务需要外生气象场与滚动前推的多折评估，筛查任务需要按新数据的健康人群分布定期重标定阈值。
+
 \bibliographystyle{ACM-Reference-Format}
 \bibliography{course-report-references}
 \end{document}
-
