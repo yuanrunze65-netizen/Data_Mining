@@ -1,0 +1,5 @@
+# Keep the frozen experiment source files byte-for-byte across checkouts.
+filings.py -text
+run.py -text whitespace=cr-at-eol
+system.txt -text
+tools.py -text
