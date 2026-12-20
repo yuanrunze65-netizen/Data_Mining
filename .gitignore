@@ -16,3 +16,9 @@ __pycache__/
 build-report.ps1
 *.pyc
 *.pth
+.venv-image/
+.venv-tabular/
+/report/division.aux
+/report/division.log
+/report/division.out
+/report/division.pdf

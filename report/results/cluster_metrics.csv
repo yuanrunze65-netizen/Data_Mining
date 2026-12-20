@@ -1,0 +1,7 @@
+﻿method,ACC,ARI,NMI,Silhouette_hybrid
+Handcrafted K-means,1.0,1.0,1.0,0.655882182808067
+Deep K-means,1.0,1.0,1.0,0.655882182808067
+Hybrid K-means,1.0,1.0,1.0,0.655882182808067
+Hybrid Ward,1.0,1.0,1.0,0.655882182808067
+Deep spectral,1.0,1.0,1.0,0.655882182808067
+Hybrid spectral,1.0,1.0,1.0,0.655882182808067

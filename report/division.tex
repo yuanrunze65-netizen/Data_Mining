@@ -1,0 +1,41 @@
+% !TeX program = xelatex
+\documentclass[UTF8,fontset=none,zihao=-4]{ctexart}
+\usepackage[letterpaper,margin=25mm]{geometry}
+\usepackage{booktabs,tabularx,array,xcolor}
+\usepackage[unicode,hidelinks]{hyperref}
+\setmainfont[Path=fonts/,BoldFont=timesbd.ttf]{times.ttf}
+\setCJKmainfont[Path=fonts/,BoldFont=SimHei.ttf]{Simsun.ttc}
+\setCJKsansfont[Path=fonts/]{SimHei.ttf}
+\hypersetup{pdftitle={数据挖掘导论2026课程大作业小组分工说明},pdfauthor={袁润泽、张哲元、杨乐}}
+\pagestyle{empty}
+\setlength{\parindent}{0pt}
+\definecolor{ink}{HTML}{183956}
+\begin{document}
+\vspace*{12mm}
+{\large\color{ink}北京航空航天大学\hfill 计算机学院}\par
+\vspace{3mm}
+{\color{ink}\hrule height 1pt}
+\vspace{13mm}
+{\centering\bfseries\zihao{2} 数据挖掘导论 2026 课程大作业\par
+\vspace{3mm}\zihao{3}小组分工说明\par}
+\vspace{12mm}
+本组共三人，队长为袁润泽。小组完成全部四项必做任务，拓展任务选择第二项“企业财务问答”。各成员的工作内容及贡献比例如下。\par
+\vspace{7mm}
+\renewcommand{\arraystretch}{1.55}
+\setlength{\tabcolsep}{5pt}
+\begin{tabularx}{\linewidth}{@{}ll>{\raggedright\arraybackslash}Xr@{}}
+\toprule
+\textbf{姓名} & \textbf{学号} & \textbf{负责内容} & \textbf{贡献比例}\\
+\midrule
+袁润泽 & 24371292 & 任务 1、2。提取图像特征，完成无监督聚类与图像异常检测，分析实验结果，撰写相应章节并统筹报告整合。 & 40\%\\[4pt]
+张哲元 & 24371019 & 拓展二。实现财务数据库查询、年报检索与计算工具，完成问答系统开发、评测和错题分析，撰写拓展章节。 & 30\%\\[4pt]
+杨乐 & 24371027 & 任务 3、4。处理气象序列与甲状腺数据，比较预测模型和单类检测器，绘制实验图表并撰写相应章节。 & 30\%\\[3pt]
+\midrule
+\multicolumn{3}{@{}l}{\textbf{合计}} & \textbf{100\%}\\
+\bottomrule
+\end{tabularx}
+\vfill
+{\color{ink}\hrule}
+\vspace{3mm}
+\textbf{代码仓库}\quad\href{https://github.com/yuanrunze65-netizen/Data_Mining}{https://github.com/yuanrunze65-netizen/Data\_Mining}\par
+\end{document}

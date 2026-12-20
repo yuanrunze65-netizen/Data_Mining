@@ -1,7 +1,7 @@
 """One-step-ahead CO2 forecasting from a two-hour multivariate weather window.
 
 The pipeline reads weather.csv, repairs the station's -9999 sentinel values,
-standardises every indicator, cuts the record into 12-step windows and predicts
+cuts the record into 12-step windows, scales ridge and GRU inputs and predicts
 CO2 at t+1 from the window ending at t. All learnable models forecast the
 increment CO2(t+1)-CO2(t); the persistence baseline is the degenerate case with
 a zero increment, so every entry of the comparison table shares one target.
@@ -9,7 +9,6 @@ a zero increment, so every entry of the comparison table shares one target.
 import argparse
 import csv
 import json
-import sys
 import time
 from pathlib import Path
 
@@ -98,7 +97,7 @@ def build_windows(frame, window):
     """Assemble the engineered matrix, the sequence tensor and the targets."""
     values = frame.values.astype(np.float64)
     column = list(frame.columns).index(TARGET)
-    end = np.arange(window, len(frame) - 1)
+    end = np.arange(window - 1, len(frame) - 1)
     sequence = np.stack([values[end - lag] for lag in range(window - 1, -1, -1)], axis=1)
     target = values[end + 1, column]
     anchor = values[end, column]
@@ -110,19 +109,17 @@ def build_windows(frame, window):
     blocks = {}
     for lag in range(window):
         blocks[f"co2_lag{lag}"] = co2[end - lag]
-    for lag in range(window):
+    for lag in range(window - 1):
         blocks[f"delta_lag{lag}"] = delta[end - lag]
-    for size in (3, 6, 12, 36, 72, 144):
+    for size in (3, 6, 12):
         rolling = pd.Series(co2).rolling(size, min_periods=1)
         blocks[f"co2_mean{size}"] = rolling.mean().values[end]
         blocks[f"co2_std{size}"] = rolling.std().fillna(0.0).values[end]
         blocks[f"co2_min{size}"] = rolling.min().values[end]
         blocks[f"co2_max{size}"] = rolling.max().values[end]
-        moves = pd.Series(delta).rolling(size, min_periods=1)
+        moves = pd.Series(delta).rolling(size - 1, min_periods=1)
         blocks[f"delta_mean{size}"] = moves.mean().values[end]
         blocks[f"delta_std{size}"] = moves.std().fillna(0.0).values[end]
-    for size in (36, 72, 144):
-        blocks[f"co2_dev{size}"] = co2[end] - blocks[f"co2_mean{size}"]
     for harmonic in (1, 2, 4):
         blocks[f"tod_sin{harmonic}"] = np.sin(2 * np.pi * harmonic * tod / 144)[end]
         blocks[f"tod_cos{harmonic}"] = np.cos(2 * np.pi * harmonic * tod / 144)[end]
@@ -186,8 +183,39 @@ def train_sequence_model(sequence, target, anchor, train, valid, hidden, seed=SE
 
 
 def equal_weight_ensemble(members, anchor):
-    """Average the standardised-increment predictions of several model families."""
+    """Average the increment predictions of several model families."""
     return anchor + np.mean([prediction - anchor for prediction in members], axis=0)
+
+
+def forest_model():
+    return ExtraTreesRegressor(
+        n_estimators=400, min_samples_leaf=4, max_features=0.4,
+        n_jobs=-1, random_state=SEED,
+    )
+
+
+def temporal_checks(matrix, stamp, target, anchor, n_steps, test, best, prediction):
+    """Expanding origins inside training, then a fixed-model test breakdown."""
+    rows = []
+
+    def record(phase, block, name, indices, estimates, train_size):
+        y = target[indices]
+        baseline = np.sqrt(mean_squared_error(y, anchor[indices]))
+        rmse = np.sqrt(mean_squared_error(y, estimates))
+        rows.append(dict(phase=phase, block=block, model=name, train_n=train_size,
+                         first_grid_index=stamp[indices[0]], last_grid_index=stamp[indices[-1]],
+                         n=len(indices), persistence_rmse=baseline, model_rmse=rmse,
+                         gain_pct=100 * (1 - rmse / baseline)))
+
+    for i, percentage in enumerate((50, 55, 60, 65), 1):
+        start, stop = [n_steps * p // 100 for p in (percentage, percentage + 5)]
+        fit = stamp < start
+        ix = np.flatnonzero((stamp >= start) & (stamp < stop))
+        model = forest_model().fit(matrix[fit], (target - anchor)[fit])
+        record("expanding", i, "Extra trees", ix, anchor[ix] + model.predict(matrix[ix]), fit.sum())
+    for i, ix in enumerate(np.array_split(np.flatnonzero(test), 5), 1):
+        record("fixed", i, best, ix, prediction[ix], (stamp < int(n_steps * TRAIN_FRACTION)).sum())
+    return pd.DataFrame(rows)
 
 
 def main():
@@ -204,10 +232,10 @@ def main():
     features, sequence, target, anchor, end = build_windows(frame, WINDOW)
 
     # Windows that would read a repaired stretch are dropped: interpolation
-    # across the 5.5-hour CO2 outage is a fill, not an observation.
+    # across the 34-step CO2 outage is a fill, not an observation.
     contaminated = set()
     for position in frame.index.get_indexer(repaired):
-        contaminated.update(range(position - WINDOW - 1, position + 2))
+        contaminated.update(range(position - 1, position + WINDOW))
     keep = np.array([value not in contaminated for value in end])
     features, sequence = features[keep].reset_index(drop=True), sequence[keep]
     target, anchor, end = target[keep], anchor[keep], end[keep]
@@ -218,7 +246,8 @@ def main():
     n_steps = len(frame)
     first = int(n_steps * TRAIN_FRACTION)
     second = int(n_steps * (TRAIN_FRACTION + VALID_FRACTION))
-    train, valid, test = end < first, (end >= first) & (end < second), end >= second
+    stamp = end + 1  # split by forecast time
+    train, valid, test = stamp < first, (stamp >= first) & (stamp < second), stamp >= second
     matrix = features.values.astype(np.float64)
     audit["windows"] = {"train": int(train.sum()), "valid": int(valid.sum()), "test": int(test.sum())}
     audit["features"] = int(matrix.shape[1])
@@ -233,19 +262,28 @@ def main():
     seconds["Ridge"] = round(time.time() - start, 1)
 
     start = time.time()
+    # Disjoint chronological holdout inside training. Refit at the stopping round.
+    boundary = stamp[train][int(train.sum() * 0.9)]
+    inner_fit = train & (stamp < boundary - WINDOW)
+    inner_val = train & (stamp >= boundary)
+    assert stamp[inner_fit].max() < stamp[inner_val].min() - WINDOW
+    params = dict(loss="squared_error", learning_rate=0.05, max_leaf_nodes=63,
+                  min_samples_leaf=20, random_state=SEED)
+    increment = target - anchor
+    pilot = HistGradientBoostingRegressor(
+        **params, max_iter=1500, early_stopping=True, n_iter_no_change=40,
+    ).fit(matrix[inner_fit], increment[inner_fit],
+          X_val=matrix[inner_val], y_val=increment[inner_val])
+    audit["boosting"] = dict(fit=int(inner_fit.sum()), validation=int(inner_val.sum()),
+                             rounds=int(pilot.n_iter_))
     boosted = HistGradientBoostingRegressor(
-        loss="squared_error", learning_rate=0.05, max_leaf_nodes=63,
-        min_samples_leaf=20, max_iter=1500, early_stopping=True,
-        validation_fraction=0.1, n_iter_no_change=40, random_state=SEED,
-    ).fit(matrix[train], (target - anchor)[train])
+        **params, max_iter=pilot.n_iter_, early_stopping=False,
+    ).fit(matrix[train], increment[train])
     predictions["Gradient boosting"] = boosted.predict(matrix) + anchor
     seconds["Gradient boosting"] = round(time.time() - start, 1)
 
     start = time.time()
-    forest = ExtraTreesRegressor(
-        n_estimators=400, min_samples_leaf=4, max_features=0.4,
-        n_jobs=-1, random_state=SEED,
-    ).fit(matrix[train], (target - anchor)[train])
+    forest = forest_model().fit(matrix[train], (target - anchor)[train])
     predictions["Extra trees"] = forest.predict(matrix) + anchor
     seconds["Extra trees"] = round(time.time() - start, 1)
 
@@ -284,13 +322,13 @@ def main():
             validation[name],
         ))
 
-    # The model is chosen on the validation block only; the test block is
-    # reported afterwards and never participates in model selection. The five
-    # candidates land within 0.5% of each other on validation RMSE, which is
-    # below the run-to-run spread, so ties go to the equal-weight ensemble.
+    # The model is chosen on the validation block only; prefer the ensemble
+    # if its validation RMSE is within 0.5% of the best value.
     floor = min(validation.values())
     tied = [name for name, value in validation.items() if value <= floor * 1.005]
     best = "Equal-weight ensemble" if "Equal-weight ensemble" in tied else min(tied, key=validation.get)
+    checks = temporal_checks(matrix, stamp, target, anchor, n_steps, test, best, predictions[best])
+    checks.to_csv(args.output / "weather_temporal.csv", index=False, encoding="utf-8-sig")
     rows.sort(key=lambda entry: entry[8])
 
     with (args.output / "weather_metrics.csv").open("w", encoding="utf-8-sig", newline="") as stream:
@@ -331,7 +369,7 @@ def main():
                                 for q in (0.01, 0.05, 0.25, 0.5, 0.75, 0.95, 0.99)},
         "increment_std": float(increment[test].std()),
         "top1pct_squared_error_share": float(np.sort(squared)[::-1][:top].sum() / squared.sum()),
-        "conditional_floor_rmse": float(np.sqrt(np.mean(floor ** 2))),
+        "time_of_day_baseline_rmse": float(np.sqrt(np.mean(floor ** 2))),
         "persistence_rmse": float(np.sqrt(np.mean((target[test] - anchor[test]) ** 2))),
     }
     summary = {

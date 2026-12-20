@@ -18,7 +18,7 @@ from sklearn.svm import SVC
 from threadpoolctl import threadpool_limits
 
 # Keep direct script invocation working from each task directory.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "T1-cluster" / "shared"))
 from image_common import DATA_ROOT, RESULTS_DIR, WORK_DIR, scaled_block, write_csv
 CATEGORIES = ("hazelnut", "zipper")
 SEED = 2026
@@ -120,6 +120,7 @@ def fit(cache, out):
                          np.sqrt(.15) * normalize(data["texture"])])
     configurations = {}
     saved = {}
+    fold_rows = []
     for category in CATEGORIES:
         training, test, labels, splits = coordinate_plan(keys, category)
         selected = np.r_[training, test]
@@ -201,6 +202,12 @@ def fit(cache, out):
             "svm_search": [[c, gamma, value] for value, c, gamma, *_ in svm_candidates],
             "fusion_search": [[param, value] for value, param, *_ in candidates],
         }
+        # These folds also determine hyperparameters. Only the test set is independent.
+        for method, (oof, _) in methods.items():
+            for number, (_, val) in enumerate(splits, 1):
+                fold_rows.append((category, method, number, len(val), int(labels[val].sum()),
+                                  roc_auc_score(labels[val], oof[val]),
+                                  average_precision_score(labels[val], oof[val])))
         configurations[category] = settings
         print(category, json.dumps(settings), flush=True)
         saved[f"{category}_methods"] = np.array(list(methods))
@@ -213,6 +220,8 @@ def fit(cache, out):
             standardize(maps[:, len(training):].mean(axis=0), cal)
             for maps, cal in zip(patch_maps, calibration)
         ])
+    write_csv(out / "anomaly_folds.csv",
+              ("category", "method", "fold", "n", "positives", "AUROC", "AP"), fold_rows)
     np.savez(out / "anomaly_unlabeled.npz", **saved)
     (out / "anomaly_model_selection.json").write_text(json.dumps(configurations, indent=2), encoding="utf-8")
 

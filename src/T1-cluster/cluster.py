@@ -1,6 +1,7 @@
 """Unsupervised image clustering followed by a separate label-based evaluation."""
 
 import argparse
+from time import perf_counter
 from itertools import combinations
 import json
 from pathlib import Path
@@ -20,7 +21,7 @@ from threadpoolctl import threadpool_limits
 
 
 # Keep direct script invocation working from each task directory.
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "T1-cluster" / "shared"))
 from image_common import DATA_ROOT, RESULTS_DIR, WORK_DIR, scaled_block, write_csv
 SEED = 2026
 K = 6
@@ -49,6 +50,27 @@ def spectral_basis(distances, neighbours):
     return normalize(vectors[:, -K:]), components, eig[1] - eig[0]
 
 
+def spectral_partition(x, neighbours):
+    distances = euclidean_distances(x).astype(np.float64)
+    return kmeans(spectral_basis(distances, neighbours)[0])
+
+
+def benchmark(methods, out):
+    """Fixed parameters, prepared inputs. Include graph construction for spectral methods."""
+    rows = []
+    with threadpool_limits(limits=1):
+        for name, (x, method) in methods.items():
+            method(x)  # warm-up
+            times = []
+            for _ in range(5):
+                start = perf_counter()
+                method(x)
+                times.append((perf_counter() - start) * 1000)
+            rows.append((name, *x.shape, np.median(times), *times))
+    write_csv(out / "cluster_timing.csv",
+              ("method", "n", "dimension", "median_ms", "ms1", "ms2", "ms3", "ms4", "ms5"), rows)
+
+
 def fit(path, out):
     data = np.load(path)
     blocks = {name: scaled_block(data[name]) for name in ("avg3", "avg4", "std2", "std3", "colour")}
@@ -62,13 +84,14 @@ def fit(path, out):
         np.sqrt(.05) * blocks["colour"],
     ])
     distances = euclidean_distances(hybrid).astype(np.float64)
-    groups = {
-        "Handcrafted K-means": kmeans(handcrafted),
-        "Deep K-means": kmeans(deep),
-        "Hybrid K-means": kmeans(hybrid),
-        "Hybrid Ward": AgglomerativeClustering(n_clusters=K, linkage="ward").fit_predict(hybrid),
-        "Deep spectral": kmeans(spectral_basis(euclidean_distances(deep).astype(np.float64), 16)[0]),
+    methods = {
+        "Handcrafted K-means": (handcrafted, kmeans),
+        "Deep K-means": (deep, kmeans),
+        "Hybrid K-means": (hybrid, kmeans),
+        "Hybrid Ward": (hybrid, lambda x: AgglomerativeClustering(n_clusters=K, linkage="ward").fit_predict(x)),
+        "Deep spectral": (deep, lambda x: spectral_partition(x, 16)),
     }
+    groups = {name: method(x) for name, (x, method) in methods.items()}
     scan = []
     candidates = {}
     basis_by_k = {}
@@ -81,6 +104,8 @@ def fit(path, out):
         scan.append((number, int(components), float(gap), float(silhouette), np.bincount(labels).tolist()))
     selected = max((row for row in scan if row[1] <= K), key=lambda row: (row[3], row[2]))[0]
     groups["Hybrid spectral"] = candidates[selected]
+    methods["Hybrid spectral"] = (hybrid, lambda x: spectral_partition(x, selected))
+    benchmark(methods, out)
     seeds = [kmeans(basis_by_k[selected], SEED + i) for i in range(10)]
     agreement = [adjusted_rand_score(a, b) for a, b in combinations(seeds, 2)]
     pca = PCA(n_components=2, svd_solver="full")

@@ -4,7 +4,7 @@ import json
 from pathlib import Path
 
 import matplotlib.pyplot as plt
-from matplotlib.font_manager import FontProperties
+from matplotlib.font_manager import FontProperties, fontManager
 from matplotlib.patches import Ellipse, FancyArrowPatch, FancyBboxPatch, Patch, Polygon
 from matplotlib.ticker import PercentFormatter
 
@@ -17,9 +17,12 @@ def read(path):
 
 
 def style():
+    folder = Path(__file__).resolve().parents[3] / "report/fonts"
+    for face in ("times.ttf", "timesbd.ttf"):
+        fontManager.addfont(folder / face)
     plt.rcParams.update({
-        "font.family": "DejaVu Sans", "font.size": 8, "axes.labelsize": 8,
-        "xtick.labelsize": 7, "ytick.labelsize": 7, "axes.edgecolor": GRID,
+        "font.family": "Times New Roman", "font.size": 8.4, "axes.labelsize": 8.4,
+        "xtick.labelsize": 8.4, "ytick.labelsize": 8.4, "axes.edgecolor": GRID,
         "axes.labelcolor": INK, "xtick.color": MUTED, "ytick.color": MUTED,
         "text.color": INK, "axes.spines.top": False, "axes.spines.right": False,
         "savefig.bbox": "tight", "savefig.pad_inches": .05, "pdf.fonttype": 42,
@@ -58,20 +61,20 @@ def outcomes(rows, out, filename, xlabel, ticks):
                 # Narrow cells use a leader to keep their counts legible.
                 if n / total < .04:
                     ax.annotate(str(n), (left + n / 2, band + .30), (left + n / 2, band + .47),
-                                ha="center", va="top", fontsize=7,
+                                ha="center", va="top", fontsize=8.4,
                                 arrowprops={"arrowstyle": "-", "color": MUTED, "lw": .6})
                 else:
                     ax.text(left + n / 2, band, str(n), ha="center", va="center", color="white",
-                            fontweight="bold", fontsize=8, bbox={"facecolor": color, "edgecolor": "none", "pad": .45})
+                            fontweight="bold", fontsize=8.4, bbox={"facecolor": color, "edgecolor": "none", "pad": .45})
             left += n
         ax.text(total * 1.035, band, f"{row['support_percentage']:.1f}%", ha="left", va="center", fontweight="bold")
     ax.legend(handles=legend, ncol=len(legend), loc="lower left", bbox_to_anchor=(0, 1),
-              frameon=False, fontsize=7, handlelength=1.2, columnspacing=1.2, borderaxespad=0)
+              frameon=False, fontsize=8.4, handlelength=1.2, columnspacing=1.2, borderaxespad=0)
     save(fig, out, filename)
 
 
-def revenue(root, out):
-    trace_path = root / "train-hybrid-v2/trace.jsonl"
+def revenue(hybrid, out):
+    trace_path = hybrid / "trace.jsonl"
     with trace_path.open(encoding="utf-8") as file:
         trace = next(row for line in file if (row := json.loads(line))["question_id"] == "FQA-1640147-05")
     facts = [row for call in trace["calls"] if call.get("tool") == "annual"
@@ -84,6 +87,10 @@ def revenue(root, out):
         raise ValueError("Unexpected periods in the Snowflake trace")
     amounts = [by_year[year] for year in years]
     growth = [100 * (current / previous - 1) for previous, current in zip(amounts, amounts[1:])]
+    plot_revenue(years, amounts, growth, out)
+
+
+def plot_revenue(years, amounts, growth, out):
     fig, (upper, lower) = plt.subplots(2, 1, figsize=(4.15, 2.48), sharex=True, layout="constrained")
     for ax, xs, ys, ylabel, color, limit, ticks, label in [
         (upper, years, amounts, "Revenue (USD bn)", BLUE, 4.5, [0, 2, 4], lambda x: f"{x:.2f}"),
@@ -91,7 +98,7 @@ def revenue(root, out):
     ]:
         ax.plot(xs, ys, color=color, marker="o", markersize=3.6, markerfacecolor="white", lw=1.55)
         for x, value in zip(xs, ys):
-            ax.annotate(label(value), (x, value), (0, 5), textcoords="offset points", ha="center", color=color, fontsize=7)
+            ax.annotate(label(value), (x, value), (0, 5), textcoords="offset points", ha="center", color=color, fontsize=8.4)
         ax.set(ylabel=ylabel, ylim=(0, limit), yticks=ticks, xlim=(2020.62, 2025.38))
         ax.grid(axis="y", color=GRID, lw=.65)
         ax.set_axisbelow(True)
@@ -217,7 +224,7 @@ def workflow(out):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--results", type=Path, default=Path("results/financeqa"))
+    parser.add_argument("--results", type=Path, default=Path(__file__).resolve().parents[1] / "results")
     parser.add_argument("--output", type=Path, default=Path("report/figures"))
     parser.add_argument("--workflow-only", action="store_true", help="Only regenerate the Chinese workflow diagram")
     args = parser.parse_args()
@@ -227,13 +234,21 @@ def main():
         workflow(args.output)
         return
     d = args.results
-    outcomes([("Baseline", read(d / "train-basic-v2/evaluation-recovered.json")),
-              ("Enhanced", read(d / "train-hybrid-v2/evaluation.json"))],
+    # The original runs have versioned directory names. New runs follow the README.
+    suffix = "-v2" if (d / "train-basic-v2").is_dir() else ""
+    basic = d / ("train-basic" + suffix)
+    hybrid = d / ("train-hybrid" + suffix)
+    test_dir = d / ("test" + suffix)
+    baseline = basic / "evaluation-recovered.json"
+    if not baseline.exists():
+        baseline = basic / "evaluation.json"
+    outcomes([("Baseline", read(baseline)),
+              ("Enhanced", read(hybrid / "evaluation.json"))],
              args.output, "financeqa-development.pdf", "Development questions", [0, 10, 20, 30, 37])
-    test = read(d / "test-v2/evaluation.json")["per_company"]
+    test = read(test_dir / "evaluation.json")["per_company"]
     outcomes([("Palantir", test["1321655"]), ("Abbott", test["1800"])],
              args.output, "financeqa-test.pdf", "Test questions", [0, 2, 4, 6, 8, 10])
-    revenue(d, args.output)
+    revenue(hybrid, args.output)
     workflow(args.output)
 
 

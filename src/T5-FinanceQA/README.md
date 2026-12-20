@@ -1,11 +1,36 @@
-
 # 选做二：企业财务问答 Agent
 
 接收课程包给定的 CIK 和问题。模型根据现有证据选择查财务表、找年报、展开上下文或计算，最后输出英文答案。无按题号编写的答案或 SQL。基础方案是 BM25 与标签匹配；增强方案增加财务词扩展、重排和年度来源优先规则。
 
-## 复现
+## 核对报告中的实验
 
-从 [课程组云盘](https://bhpan.buaa.edu.cn/link/AA29E06E1DF21C419D9A1F56FFB409B665)下载课程包。仓库根目录下应有 `DM_2026_Dataset/FinanceQA/FinanceQA/agent_workspace/data/finance.db`，另有同级的 `evaluation_only/`。无需修改课程包。运行环境为 Python 3.11+，SQLite 启用 FTS5；仅使用标准库。下面使用 PowerShell，命令在仓库根目录执行。
+[合并报告第 6 节](../../report/course-report.pdf)给出实验分析。任务书 TASK.md 和评测说明 evaluation_only/评测说明.md 位于完整包的 DM_2026_Dataset/FinanceQA/FinanceQA/ 目录。
+
+本次报告对应的[原始实验证据](results/)已随源码提交，目录如下：
+
+| 目录或文件 | 实验材料 |
+| --- | --- |
+| [train-basic-v2/](results/train-basic-v2/) | 基础方案的 37 道开发题预测、真实日志、配置、用量及评测。原评测有一次接口超时，另附同一预测的补判结果 `evaluation-recovered.json`（30/37 获支持）。 |
+| [train-hybrid-v2/](results/train-hybrid-v2/) | 增强方案的 37 道开发题预测、真实日志、配置、用量及完整评测（33/37 获支持）。 |
+| [test-v2/](results/test-v2/) | 冻结增强方案的首次正式测试，包含全部 19 题的预测、真实日志、配置、用量、格式检查与独立评分（17/19 获支持）。 |
+| [selection-v2.json](results/selection-v2.json)、[frozen-v2.json](results/frozen-v2.json) | 开发集方案选择记录和测试前冻结配置。 |
+| [index.json](results/index.json) | 本次实验的年报索引清单，与预处理时生成的清单一致。 |
+
+每组实验的 predictions.json、trace.jsonl 和 evaluation.json 均可按 question_id 对照。基础方案原评测的一道题因超时未完成，统计采用补判后的文件。测试题的格式检查见 [check.json](results/test-v2/check.json)。
+
+**复现版本说明**　原实验使用 Python 3.11.17 和 SQLite 3.53.4。作答程序、提示词和输入数据的 SHA-256 记录保存在 [frozen-v2.json](results/frozen-v2.json)。本包的 run.py、filings.py、tools.py 和 system.txt 均已按原始字节核对。直接解压即可使用，请避免编辑器自动转换换行符。核对已有结果和重绘图表无需调用模型。重新实验时，请在同一环境下建立索引、生成新的冻结配置并作答，另存新结果。
+
+### 离线核对
+
+在项目根目录使用 Python 3.11 或更高版本执行下列命令。脚本只读本地文件，核对冻结源码、输入数据与原索引清单，逐题检查预测、工具日志和评测记录是否齐全，再统计支持题数和工具调用次数。它不重新判断答案是否正确。
+
+    python src/T5-FinanceQA/analysis/verify_results.py
+
+原索引由 SQLite 3.53.4 生成。在 SQLite 3.45.3 下重新建库，九份年报的哈希、分块数和索引长度均一致。两份索引仅在写入程序的版本字段（从 0 计的字节 96 至 99）有差异。核对时，在内存副本中把该字段换成原版本号，整文件哈希即与冻结值一致。重跑时请保留当前环境生成的真实索引和新配置，不要改写原有记录。
+
+## 重新运行
+
+本地完整包已含数据。单独使用 GitHub 源码时，从 [课程组云盘](https://bhpan.buaa.edu.cn/link/AA29E06E1DF21C419D9A1F56FFB409B665)下载课程包。仓库根目录下应有 `DM_2026_Dataset/FinanceQA/FinanceQA/agent_workspace/data/finance.db`，另有同级的 `evaluation_only/`。无需修改课程包。运行环境为 Python 3.11+，SQLite 启用 FTS5；仅使用标准库。下面使用 PowerShell，命令在仓库根目录执行。
 
 在本机设置 `FINANCEQA_API_KEY`（作答）和 `LLM_API_KEY`（课程评测），使用同一服务时可从前者拷贝到后者。密钥不出现在代码、配置快照或模型日志中。
 
@@ -17,7 +42,6 @@ $out = 'results/financeqa/reproduce'
 $env:LLM_API_KEY = $env:FINANCEQA_API_KEY
 
 python $agent prepare
-python -m unittest discover -s src/T5-FinanceQA/tests -v
 
 foreach ($variant in @('basic', 'hybrid')) {
     $run = "$out/train-$variant"
@@ -29,7 +53,7 @@ foreach ($variant in @('basic', 'hybrid')) {
 先看开发集结果，选择方法，再冻结并运行测试。`--variant` 填开发集选定的配置；报告记录本次实际入选方案。输出路径每次须新建。
 
 ```powershell
-$variant = Read-Host 'Selected variant (basic or hybrid)'
+$variant = 'hybrid'  # 报告采用的冻结方案
 $cfg = @('--model', 'deepseek-flash', '--variant', $variant, '--workers', '8')
 python $agent freeze @cfg --output "$out/frozen.json"
 python $agent run @cfg --split test --frozen "$out/frozen.json" --output "$out/test"
@@ -50,24 +74,12 @@ python $eval --split test --predictions "$out/test/predictions.json" --judge-url
 | `frozen.json` | 测试前冻结的方法配置，运行时须精确匹配 |
 | `check.json`、`evaluation.json` | 官方格式检查和独立实评分，含分公司统计 |
 
-本次报告对应的[原始实验证据](../../results/financeqa/)已随源码提交，目录如下：
-
-| 目录或文件 | 实验材料 |
-| --- | --- |
-| [train-basic-v2/](../../results/financeqa/train-basic-v2/) | 基础方案的 37 道开发题预测、真实日志、配置、用量及评测。原评测有一次接口超时，另附同一预测的补判结果 `evaluation-recovered.json`（30/37 获支持）。 |
-| [train-hybrid-v2/](../../results/financeqa/train-hybrid-v2/) | 增强方案的 37 道开发题预测、真实日志、配置、用量及完整评测（33/37 获支持）。 |
-| [test-v2/](../../results/financeqa/test-v2/) | 冻结增强方案的首次正式测试，包含全部 19 题的预测、真实日志、配置、用量、格式检查与独立评分（17/19 获支持）。 |
-| [selection-v2.json](../../results/financeqa/selection-v2.json)、[frozen-v2.json](../../results/financeqa/frozen-v2.json) | 开发集方案选择记录和测试前冻结配置。 |
-| [index.json](../../results/financeqa/index.json) | 本次实验的年报索引清单，与预处理时生成的清单一致。 |
-
-上述文件保留实验生成时的原始内容。运行配置记录 Python 与 SQLite 版本、模型参数和数据及代码哈希，`summary.json` 记录模型用量和耗时。新的复现实验仍输出到 Git 忽略的本地目录。课程原始数据、密钥、模型请求中的参考答案和索引数据库均保留在本地。
-
 如果评分发生网络超时，可以用 [retry_failed.py](evaluation/retry_failed.py) 在同一份预测上补判失败请求，沿用课程原检查器、提示和模型，另存新文件。原始评分和已成功的逐题评分照常保留。参数见该脚本的 --help。
 
-## 报告图表
+## 离线重绘报告图表
 
-安装 Matplotlib 后，在仓库根目录执行：
+在项目根目录使用任务 3、4 的绘图环境运行下列命令。默认读取本目录下的 results/，按原评测与补判记录制图，并从增强方案的工具日志读取 Snowflake 年度收入。输出放入独立目录，保留报告原图。
 
-    python src/T5-FinanceQA/analysis/plot_results.py
+    python src/T5-FinanceQA/analysis/plot_results.py --output results/financeqa/figures
 
-开发集和测试集的图直接读取保存的评分，Snowflake 营收图从该题的年度查询日志提取数据。图表以矢量 PDF 写入 report/figures/，不需要重新作答或评分。
+如需绘制上面重新运行的实验，请在命令末尾加上 --results results/financeqa/reproduce。仅重绘系统流程图时使用 --workflow-only。

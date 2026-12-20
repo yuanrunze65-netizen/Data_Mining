@@ -134,7 +134,7 @@ def main():
     test_frame = pd.read_csv(args.root / "test-set.csv")
     controls = train_frame[FEATURES].values.astype(np.float64)
     query = test_frame[FEATURES].values.astype(np.float64)
-    labels = test_frame["label"].values.astype(int)
+    selected = "Gaussian mixture"  # Predefined reference for the score plot.
 
     components, silhouette = choose_components(controls)
     print(f"mixture components {components} (silhouette {silhouette:.3f})", flush=True)
@@ -155,6 +155,29 @@ def main():
     thresholds["Evidence ensemble"] = float(np.quantile(
         np.mean([reference[name] for name in ENSEMBLE_MEMBERS], axis=0), 1.0 - args.alpha))
 
+    labels = test_frame["label"].values.astype(int)
+    # Compare exact measurement vectors only. Patient identifiers are unavailable.
+    train_keys = pd.MultiIndex.from_frame(train_frame[FEATURES])
+    test_keys = pd.MultiIndex.from_frame(test_frame[FEATURES])
+    overlap = test_keys.isin(train_keys)
+    checks = []
+    for dedup in (False, True):
+        x = controls[~train_keys.duplicated()] if dedup else controls
+        values, cut = scores[selected], thresholds[selected]
+        if dedup:
+            values = raw_scores(selected, x, query, components, args.seed)
+            reference_cv = cross_fitted_scores(selected, x, components, args.seed)
+            cut = np.quantile(reference_cv, 1.0 - args.alpha)
+        for exclude in (False, True):
+            keep = ~overlap if exclude else np.ones(len(query), dtype=bool)
+            y, z = labels[keep], values[keep]
+            pred = z >= cut
+            tn, fp, fn, tp = confusion_matrix(y, pred, labels=[0, 1]).ravel()
+            checks.append(dict(unique_train=dedup, exclude_seen_test=exclude,
+                               train_n=len(x), test_n=len(y), threshold=cut,
+                               AUROC=roc_auc_score(y, z), AP=average_precision_score(y, z),
+                               F1=f1_score(y, pred), TP=tp, FP=fp, FN=fn, TN=tn))
+    pd.DataFrame(checks).to_csv(args.output / "thyroid_duplicates.csv", index=False, encoding="utf-8-sig")
     rows, detail = [], {}
     for name, values in scores.items():
         predicted = (values >= thresholds[name]).astype(int)
@@ -201,7 +224,6 @@ def main():
             entry[name] = float(f1_score(labels, (scores[name] >= cut).astype(int), zero_division=0))
         sensitivity.append(entry)
 
-    selected = rows[0][0]
     summary = {
         "preprocessing": {"features": FEATURES, "scaling": "none, indicators arrive on a common scale",
                           "train_rows": int(len(controls)), "test_rows": int(len(query)),
