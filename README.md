@@ -39,7 +39,7 @@ DM_2026/
 
 以下命令均从 DM_2026 根目录执行。两组 Python 依赖的版本不同，请使用独立环境。以下以 Python 3.12 和 Windows PowerShell 为例。Linux 和 macOS 下可使用 python3.12 建立虚拟环境，将 Scripts/python.exe 换为 bin/python，再用相应解释器运行脚本。
 
-任务 1 至 4 的[结果表](report/results/)包含四项主指标、聚类计时、异常检测逐折结果、时序分段检验和甲状腺重复记录分析。按下文重跑后，在根目录 results/ 中对照同名 CSV 即可。计时随硬件与负载变化。特征和索引缓存在 _work/。制图命令会更新 report/figures/ 中的对应图表。
+任务 1 至 4 的[结果表](report/results/)包含四项主指标、聚类计时、异常检测逐折结果、时序分段检验、特征消融、配对误差分析和甲状腺重复记录分析。按下文重跑后，在根目录 results/ 中对照同名 CSV 即可。计时随硬件与负载变化。特征和索引缓存在 _work/。制图命令会更新 report/figures/ 中的对应图表。
 
 ## 任务 1 和 2
 
@@ -76,7 +76,18 @@ $env:MKL_NUM_THREADS = "4"
 & $py src/T3-weather/shared/figures_t3t4.py
 ~~~
 
-任务 3 使用连续 12 个时刻的 21 项观测。预测目标与输入均须为实测值，按目标时间先后划分训练、验证及测试段。复现报告版本时，weather_summary.json 应显示 129 个特征，三段分别有 18,273、2,608、5,166 个有效窗口。梯度提升的早停段按时间留出，前后隔开 12 步。主模型按验证段 RMSE 确定。weather_temporal.csv 的前四行为训练段内的滚动验证，后五行为固定模型的分段测试。任务 4 仅用健康训练记录建模及校准阈值，测试标签用于评价。thyroid_duplicates.csv 分别记录保留原始划分、剔除测试重合项、训练去重和同时处理的结果。两项均完成后再执行制图命令。
+任务 3 使用连续 12 个时刻的 21 项观测。预测目标与输入均须为实测值，按目标时间先后划分训练、验证及测试段。复现报告版本时，weather_summary.json 应显示 129 个特征，三段分别有 18,273、2,608、5,166 个有效窗口。梯度提升的早停段按时间留出，前后隔开 12 步。主模型按验证段 RMSE 最低确定。上面的 weather.py 命令会同时运行消融和配对分析，无需额外参数。
+
+| 任务 3 的输出 | 核对方法 |
+| --- | --- |
+| [weather_metrics.csv](report/results/weather_metrics.csv) | 按 RMSE_valid 选模。种子 2026 的极端随机树验证 RMSE 为 2.580，测试 RMSE 为 3.231 ppm。 |
+| [weather_temporal.csv](report/results/weather_temporal.csv) | 前四行为训练段内的滚动验证，后五行为固定模型的分段测试。 |
+| [weather_ablation.csv](report/results/weather_ablation.csv) | A 至 E 依次使用浓度历史并加入差分、滚动统计、周期、其余气象特征。F 是 E 去掉周期项。按 group 汇总三个种子的 valid_rmse 和 test_rmse，测试标准差按样本标准差计算。 |
+| [weather_paired.csv](report/results/weather_paired.csv) | 固定主实验模型，按 144 步配对重采样 5,000 次。rmse_reduction 为参照方法减去对照方法，正值代表后者误差更小。 |
+
+主实验和配对分析用种子 2026。消融表汇总种子 2026、2027、2028 的三个结果，因此完整组 E 的平均测试 RMSE（3.226 ppm）和主实验单次结果略有不同。复现实验请保留 GRU，勿使用 --no-sequence。
+
+任务 4 仅用健康训练记录建模及校准阈值，测试标签用于评价。thyroid_duplicates.csv 分别记录保留原始划分、剔除测试重合项、训练去重和同时处理的结果。两项均完成后再执行制图命令。
 
 ## 拓展二　企业财务问答
 

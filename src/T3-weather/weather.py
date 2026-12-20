@@ -187,10 +187,10 @@ def equal_weight_ensemble(members, anchor):
     return anchor + np.mean([prediction - anchor for prediction in members], axis=0)
 
 
-def forest_model():
+def forest_model(seed=SEED):
     return ExtraTreesRegressor(
         n_estimators=400, min_samples_leaf=4, max_features=0.4,
-        n_jobs=-1, random_state=SEED,
+        n_jobs=-1, random_state=seed,
     )
 
 
@@ -216,6 +216,77 @@ def temporal_checks(matrix, stamp, target, anchor, n_steps, test, best, predicti
     for i, ix in enumerate(np.array_split(np.flatnonzero(test), 5), 1):
         record("fixed", i, best, ix, prediction[ix], (stamp < int(n_steps * TRAIN_FRACTION)).sum())
     return pd.DataFrame(rows)
+
+
+def feature_sets(columns):
+    """A-E add one group at a time. F tests weather without calendar features."""
+    lag = columns.str.startswith("co2_lag")
+    delta = columns.str.startswith("delta_lag")
+    co2 = columns.str.startswith(("co2_", "delta_"))
+    calendar = columns.str.startswith(("tod_", "doy_"))
+    groups = {"A": lag, "B": lag | delta, "C": co2, "D": co2 | calendar,
+              "E": np.ones(len(columns), dtype=bool), "F": ~calendar}
+    if [mask.sum() for mask in groups.values()] != [12, 23, 41, 49, 129, 121]:
+        raise ValueError("Unexpected feature groups: check weather.csv and build_windows")
+    return groups
+
+
+def paired_days(stamp, target, test, comparisons):
+    """Resample the same 144-step time blocks for both members of each pair."""
+    # Blocks follow the original grid, so excluded windows leave gaps in their own day.
+    days, group = np.unique(stamp[test] // 144, return_inverse=True)
+    counts = np.bincount(group)
+    draws = np.random.default_rng(SEED).integers(len(days), size=(5000, len(days)))
+    sizes = counts[draws].sum(axis=1)
+
+    def errors(prediction):
+        squared = (target[test] - prediction[test]) ** 2
+        sums = np.bincount(group, weights=squared)
+        return np.sqrt(squared.mean()), np.sqrt(sums[draws].sum(axis=1) / sizes)
+
+    rows = []
+    for name, reference, candidate in comparisons:
+        before, sample_before = errors(reference)
+        after, sample_after = errors(candidate)
+        low, high = np.percentile(sample_before - sample_after, [2.5, 97.5])
+        rows.append(dict(comparison=name, seed=SEED, test_n=int(test.sum()), blocks=len(days),
+                         draws=len(draws), reference_rmse=before, candidate_rmse=after,
+                         rmse_reduction=before - after, lower_95=low, upper_95=high))
+    return pd.DataFrame(rows)
+
+
+def ablation(features, matrix, stamp, target, anchor, train, valid, test, predictions, output):
+    """Post-selection diagnostics. Do not feed these test results into model selection."""
+    groups = feature_sets(features.columns)
+    increment = target - anchor
+    rows, main = [], {}
+    for seed in (SEED, SEED + 1, SEED + 2):
+        for name, mask in groups.items():
+            if seed == SEED and name == "E":
+                estimates = predictions["Extra trees"]
+            else:
+                x = matrix[:, mask]
+                model = forest_model(seed).fit(x[train], increment[train])
+                estimates = anchor + model.predict(x)
+            if seed == SEED:
+                main[name] = estimates
+            row = dict(group=name, seed=seed, features=int(mask.sum()))
+            for split, indices in (("valid", valid), ("test", test)):
+                residual = target[indices] - estimates[indices]
+                row[split + "_rmse"] = np.sqrt(np.mean(residual ** 2))
+                row[split + "_mae"] = np.mean(np.abs(residual))
+            rows.append(row)
+    pd.DataFrame(rows).to_csv(output / "weather_ablation.csv", index=False, encoding="utf-8-sig")
+    comparisons = [
+        ("persistence_to_E", anchor, main["E"]),
+        ("D_to_E_weather", main["D"], main["E"]),
+        ("C_to_F_weather", main["C"], main["F"]),
+        ("F_to_E_calendar", main["F"], main["E"]),
+    ]
+    if "Equal-weight ensemble" in predictions:
+        comparisons.append(("E_to_ensemble", main["E"], predictions["Equal-weight ensemble"]))
+    paired_days(stamp, target, test, comparisons).to_csv(
+        output / "weather_paired.csv", index=False, encoding="utf-8-sig")
 
 
 def main():
@@ -304,12 +375,15 @@ def main():
         predictions["Equal-weight ensemble"] = equal_weight_ensemble(
             [predictions[name] for name in average_members], anchor)
 
-    rows, validation = [], {}
+    # Lock the primary choice before evaluating any test errors or ablations.
+    validation = {name: float(np.sqrt(mean_squared_error(target[valid], pred[valid])))
+                  for name, pred in predictions.items()}
+    best = min(validation, key=validation.get)
+    rows = []
     for name, prediction in predictions.items():
         error = target[test] - prediction[test]
         absolute = np.abs(error)
         cut = np.quantile(absolute, 0.99)
-        validation[name] = float(np.sqrt(mean_squared_error(target[valid], prediction[valid])))
         rows.append((
             name,
             float(np.sqrt(np.mean(error ** 2))),
@@ -322,11 +396,7 @@ def main():
             validation[name],
         ))
 
-    # The model is chosen on the validation block only; prefer the ensemble
-    # if its validation RMSE is within 0.5% of the best value.
-    floor = min(validation.values())
-    tied = [name for name, value in validation.items() if value <= floor * 1.005]
-    best = "Equal-weight ensemble" if "Equal-weight ensemble" in tied else min(tied, key=validation.get)
+    ablation(features, matrix, stamp, target, anchor, train, valid, test, predictions, args.output)
     checks = temporal_checks(matrix, stamp, target, anchor, n_steps, test, best, predictions[best])
     checks.to_csv(args.output / "weather_temporal.csv", index=False, encoding="utf-8-sig")
     rows.sort(key=lambda entry: entry[8])

@@ -111,6 +111,33 @@ def weather_predictions(results, output, metrics):
     save(fig, output / "weather_predictions.pdf")
 
 
+def weather_paired(results, output):
+    """Plot paired error reductions; positive values favour the second model."""
+    labels = {"persistence_to_E": "Persistence to E",
+              "D_to_E_weather": "D to E  (weather)",
+              "C_to_F_weather": "C to F  (weather)",
+              "F_to_E_calendar": "F to E  (calendar)",
+              "E_to_ensemble": "E to ensemble"}
+    rows = read_csv(results / "weather_paired.csv")
+    fig, ax = plt.subplots(figsize=(3.33, 1.52), layout="constrained")
+    ax.set_axisbelow(True)
+    ax.grid(axis="x", color="#E1E7EB", linewidth=0.55)
+    ax.axvline(0, color="#263747", lw=0.85)
+    for y, row in enumerate(rows):
+        gain, lo, hi = (float(row[k]) for k in ("rmse_reduction", "lower_95", "upper_95"))
+        colour = COLOURS[0] if lo > 0 else "#596774"
+        ax.hlines(y, lo, hi, color=colour, lw=1.35)
+        ax.plot([lo, hi], [y, y], "|", color=colour, markersize=4)
+        ax.plot(gain, y, "o", color=colour, markersize=4)
+    ax.set_yticks(range(len(rows)), [labels[row["comparison"]] for row in rows])
+    ax.set(ylim=(len(rows) - 0.5, -0.5), xlim=(-0.025, 0.23),
+           xlabel="Reduction in test RMSE (ppm)")
+    ax.set_xticks([0, 0.05, 0.10, 0.15, 0.20])
+    ax.tick_params(axis="y", length=0)
+    ax.spines[["left", "right", "top"]].set_visible(False)
+    save(fig, output / "weather_paired.pdf")
+
+
 def thyroid_scores(results, output):
     rows = read_csv(results / "thyroid_scores.csv")
     labels = np.array([int(row["label"]) for row in rows])
@@ -200,6 +227,7 @@ def main():
 
     weather_series(args.root, args.output)
     weather_predictions(args.cache, args.output, args.results)
+    weather_paired(args.results, args.output)
     thyroid_scores(args.results, args.output)
     thyroid_curves(args.results, args.output)
     print("figures written to", args.output)
