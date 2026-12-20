@@ -4,7 +4,7 @@
 
 ## 核对报告中的实验
 
-[合并报告第 6 节](../../report/course-report.pdf)给出实验分析。任务书 TASK.md 和评测说明 evaluation_only/评测说明.md 位于完整包的 DM_2026_Dataset/FinanceQA/FinanceQA/ 目录。
+[合并报告第 6 节](../../report/course-report.pdf)给出实验分析。精简提交包和 GitHub 仓库都附有以下记录，可直接查阅。需要运行核验脚本、重建索引或重新作答时，请先按下文准备课程数据。
 
 本次报告对应的[原始实验证据](results/)已随源码提交，目录如下：
 
@@ -18,11 +18,21 @@
 
 每组实验的 predictions.json、trace.jsonl 和 evaluation.json 均可按 question_id 对照。基础方案原评测的一道题因超时未完成，统计采用补判后的文件。测试题的格式检查见 [check.json](results/test-v2/check.json)。
 
-**复现版本说明**　原实验使用 Python 3.11.17 和 SQLite 3.53.4。作答程序、提示词和输入数据的 SHA-256 记录保存在 [frozen-v2.json](results/frozen-v2.json)。本包的 run.py、filings.py、tools.py 和 system.txt 均已按原始字节核对。直接解压即可使用，请避免编辑器自动转换换行符。核对已有结果和重绘图表无需调用模型。重新实验时，请在同一环境下建立索引、生成新的冻结配置并作答，另存新结果。
+**复现版本说明**　原实验使用 Python 3.11.17 和 SQLite 3.53.4。作答程序、提示词和输入数据的 SHA-256 记录保存在 [frozen-v2.json](results/frozen-v2.json)。本包的 run.py、filings.py、tools.py 和 system.txt 均已按原始字节核对。请保留原始换行符，避免编辑器自动转换后改变文件哈希。核对已有结果和重绘图表无需调用模型。重新实验时，请在同一环境下建立索引、生成新的冻结配置并作答，另存新结果。
+
+### 数据准备
+
+精简提交包和 GitHub 仓库均未附原始数据库、年报及题目。请从[课程组北航云盘](https://bhpan.buaa.edu.cn/link/AA29E06E1DF21C419D9A1F56FFB409B665)下载 `FinanceQA.zip`，或复用已有的原始数据。按[项目根目录说明](../../README.md)解压后，`DM_2026_Dataset/FinanceQA/FinanceQA/` 中应有以下内容。
+
+- `agent_workspace/data/finance.db` 和 `agent_workspace/data/filings/` 下的九份年报
+- `agent_workspace/train/questions.json` 和 `agent_workspace/test/questions.json`
+- 课程任务书 `TASK.md` 和独立评测目录 `evaluation_only/`，其中包含 `evaluate.py` 和 `评测说明.md`
+
+保留其余原始文件及目录结构。若提示找不到 `finance.db`，请先检查 `DM_2026_Dataset/` 是否与 `src/` 同级，以及中间是否恰好有两层 `FinanceQA/`。
 
 ### 离线核对
 
-在项目根目录使用 Python 3.11 或更高版本执行下列命令。脚本只读本地文件，核对冻结源码、输入数据与原索引清单，逐题检查预测、工具日志和评测记录是否齐全，再统计支持题数和工具调用次数。它不重新判断答案是否正确。
+**本步骤需要上面的原始数据，无需 API 密钥。** 在项目根目录使用 Python 3.11 或更高版本执行下列命令。脚本只读本地文件，核对冻结源码、输入数据与原索引清单，逐题检查预测、工具日志和评测记录是否齐全，再统计支持题数和工具调用次数。它不重新判断答案是否正确。
 
     python src/T5-FinanceQA/analysis/verify_results.py
 
@@ -30,7 +40,7 @@
 
 ## 重新运行
 
-本地完整包已含数据。单独使用 GitHub 源码时，从 [课程组云盘](https://bhpan.buaa.edu.cn/link/AA29E06E1DF21C419D9A1F56FFB409B665)下载课程包。仓库根目录下应有 `DM_2026_Dataset/FinanceQA/FinanceQA/agent_workspace/data/finance.db`，另有同级的 `evaluation_only/`。无需修改课程包。运行环境为 Python 3.11+，SQLite 启用 FTS5；仅使用标准库。下面使用 PowerShell，命令在仓库根目录执行。
+完成数据准备后，使用 Python 3.11 或更高版本及启用 FTS5 的 SQLite。作答程序只依赖标准库。下列 PowerShell 命令在项目根目录执行。
 
 在本机设置 `FINANCEQA_API_KEY`（作答）和 `LLM_API_KEY`（课程评测），使用同一服务时可从前者拷贝到后者。密钥不出现在代码、配置快照或模型日志中。
 
@@ -78,7 +88,7 @@ python $eval --split test --predictions "$out/test/predictions.json" --judge-url
 
 ## 离线重绘报告图表
 
-在项目根目录使用任务 3、4 的绘图环境运行下列命令。默认读取本目录下的 results/，按原评测与补判记录制图，并从增强方案的工具日志读取 Snowflake 年度收入。输出放入独立目录，保留报告原图。
+仅重绘已有结果时，无需原始数据库、年报或 API 密钥。请确认 `report/fonts/` 中有 `times.ttf`、`timesbd.ttf` 和 `SimHei.ttf`。精简提交包已附字体，GitHub 用户请按[报告编译说明](../../report/README.md)补齐字体。在项目根目录使用任务 3、4 的绘图环境运行下列命令。默认读取本目录下的 results/，按原评测与补判记录制图，并从增强方案的工具日志读取 Snowflake 年度收入。输出放入独立目录，保留报告原图。
 
     python src/T5-FinanceQA/analysis/plot_results.py --output results/financeqa/figures
 
