@@ -1,0 +1,15 @@
+{
+  "split": "train",
+  "questions": 37,
+  "nonempty_answers": 37,
+  "api_failed_questions": 0,
+  "tool_calls": 234,
+  "tool_errors": 4,
+  "model_calls": 137,
+  "wall_seconds": 26.702,
+  "mean_question_s": 5.278,
+  "prompt_tokens": 439087,
+  "completion_tokens": 22208,
+  "total_tokens": 461295,
+  "prompt_cache_hit_tokens": 297600
+}

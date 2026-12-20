@@ -60,7 +60,7 @@ python src/figures_t3t4.py
 
 ## 选做二：企业财务问答
 
-[选做二运行说明](src/T5-FinanceQA/README.md)包含数据准备、Flash 作答、Pro 独立评测和实验输出位置。正式测试 19 题均已作答，17 题获得课程检查器支持（89.5%）。查看[报告 PDF](report/financeqa-report.pdf)和 [LaTeX 源码](report/financeqa-report.tex)，正文可合入小组总报告。准备好 report/fonts 后，在 report/ 下执行：
+[选做二运行说明](src/T5-FinanceQA/README.md)包含数据准备、Flash 作答、Pro 独立评测和实验输出位置。正式测试 19 题均已作答，17 题获得课程检查器支持（89.5%）。查看[报告 PDF](report/financeqa-report.pdf)和 [LaTeX 源码](report/financeqa-report.tex)，正文可合入小组总报告。报告对应的原始预测、工具日志、运行配置、用量及评测结果见[实验证据目录](results/financeqa/)。准备好 report/fonts 后，在 report/ 下执行：
 
 ~~~sh
 latexmk -pdf -outdir=build-course-report financeqa-report.tex

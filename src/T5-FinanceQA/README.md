@@ -50,7 +50,17 @@ python $eval --split test --predictions "$out/test/predictions.json" --judge-url
 | `frozen.json` | 测试前冻结的方法配置，运行时须精确匹配 |
 | `check.json`、`evaluation.json` | 官方格式检查和独立实评分，含分公司统计 |
 
-索引、记录与答案保存在 Git 忽略的本地目录。提交实验材料时将报告、预测、日志、配置与评测结果一起发给课程组。不要把课程原始数据、密钥或测试评测请求中的参考答案加入 Git。
+本次报告对应的[原始实验证据](../../results/financeqa/)已随源码提交，目录如下：
+
+| 目录或文件 | 实验材料 |
+| --- | --- |
+| [train-basic-v2/](../../results/financeqa/train-basic-v2/) | 基础方案的 37 道开发题预测、真实日志、配置、用量及评测。原评测有一次接口超时，另附同一预测的补判结果 `evaluation-recovered.json`（30/37 获支持）。 |
+| [train-hybrid-v2/](../../results/financeqa/train-hybrid-v2/) | 增强方案的 37 道开发题预测、真实日志、配置、用量及完整评测（33/37 获支持）。 |
+| [test-v2/](../../results/financeqa/test-v2/) | 冻结增强方案的首次正式测试，包含全部 19 题的预测、真实日志、配置、用量、格式检查与独立评分（17/19 获支持）。 |
+| [selection-v2.json](../../results/financeqa/selection-v2.json)、[frozen-v2.json](../../results/financeqa/frozen-v2.json) | 开发集方案选择记录和测试前冻结配置。 |
+| [index.json](../../results/financeqa/index.json) | 本次实验的年报索引清单，与预处理时生成的清单一致。 |
+
+上述文件保留实验生成时的原始内容。运行配置记录 Python 与 SQLite 版本、模型参数和数据及代码哈希，`summary.json` 记录模型用量和耗时。新的复现实验仍输出到 Git 忽略的本地目录。课程原始数据、密钥、模型请求中的参考答案和索引数据库均保留在本地。
 
 如果评分发生网络超时，可以用 [retry_failed.py](evaluation/retry_failed.py) 在同一份预测上补判失败请求，沿用课程原检查器、提示和模型，另存新文件。原始评分和已成功的逐题评分照常保留。参数见该脚本的 --help。
 

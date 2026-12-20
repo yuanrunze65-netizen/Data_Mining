@@ -1,0 +1,53 @@
+{
+  "index_version": 1,
+  "elapsed_s": 2.317,
+  "index_bytes": 13475840,
+  "filings": [
+    {
+      "path": "filings/1321655/pltr-20241231.htm",
+      "sha256": "e6a7356180521f3be94581ba30007ae2dda730cdb5a88ab05edde9c68ecd2cce",
+      "chunks": 528
+    },
+    {
+      "path": "filings/1373715/now-20241231.htm",
+      "sha256": "4e58944ce3447eda119a1646b0d5c0d41c709ad3bb5c07691439514f2fea8401",
+      "chunks": 382
+    },
+    {
+      "path": "filings/1640147/snow-20240131.htm",
+      "sha256": "ec273b305056d68d43267e7116f4d2577cca793933989bde33e9b0d1987cdf95",
+      "chunks": 500
+    },
+    {
+      "path": "filings/1640147/snow-20250131.htm",
+      "sha256": "c38c3f6a82006f58df7c60d431dfe8f70bf747c2825fc85afb241fefbc8762de",
+      "chunks": 553
+    },
+    {
+      "path": "filings/1682852/mrna-20231231.htm",
+      "sha256": "d7832cab601bf3b8e11b490a29a6d8b5ab4640e2718241a3680f8f28c888c57d",
+      "chunks": 598
+    },
+    {
+      "path": "filings/1682852/mrna-20241231.htm",
+      "sha256": "d8d36dc7dbdf219c268244bc4269e8c82a2d11f7a688b41e25378c25a01da4c3",
+      "chunks": 601
+    },
+    {
+      "path": "filings/1800/abt-20241231.htm",
+      "sha256": "9d372ab1b0a2c10da8d6b247b7ff57f2df462daa9657b54d7c4c771f6193cec3",
+      "chunks": 398
+    },
+    {
+      "path": "filings/702165/nsc-20231231.htm",
+      "sha256": "c194e7715c92ff35e8bc907bbed852b207846ca928ccc7b893b73fe5c519f334",
+      "chunks": 355
+    },
+    {
+      "path": "filings/702165/nsc-20241231.htm",
+      "sha256": "8e5a0e2d34a6c41f0ab455daea7f902e6acca27afbc7d45fea983ff209f623bc",
+      "chunks": 373
+    }
+  ],
+  "index_sha256": "2a7b2d29eee79441ede9c5558a0c6ff8d61a915eabf3ddbad4025c0a702764a9"
+}

@@ -1,0 +1,15 @@
+{
+  "split": "test",
+  "questions": 19,
+  "nonempty_answers": 19,
+  "api_failed_questions": 0,
+  "tool_calls": 125,
+  "tool_errors": 4,
+  "model_calls": 73,
+  "wall_seconds": 15.238,
+  "mean_question_s": 5.472,
+  "prompt_tokens": 226958,
+  "completion_tokens": 11174,
+  "total_tokens": 238132,
+  "prompt_cache_hit_tokens": 135552
+}

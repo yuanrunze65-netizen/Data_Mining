@@ -1,0 +1,224 @@
+{
+  "split": "test",
+  "source_question_count": 19,
+  "subset_evaluation": false,
+  "mode": "judge_api",
+  "model_calls": 19,
+  "judge_model": "deepseek-v4-pro",
+  "expected_questions": 19,
+  "missing_predictions": 0,
+  "empty_answers": 0,
+  "correct_info": 17,
+  "incorrect_info": 2,
+  "insufficient_info": 0,
+  "api_failed": 0,
+  "evaluation_complete": true,
+  "support_percentage": 89.47368421052632,
+  "incorrect_percentage": 10.526315789473683,
+  "insufficient_percentage": 0.0,
+  "api_failed_percentage": 0.0,
+  "results": [
+    {
+      "question_id": "FQA-1321655-01",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's profitability improved sharply in FY2024... net income attributable to common stockholders rose to $462.2M from $209.8M in 2023 (about +120%), after a $373.7M loss in 2022. Operating income turned to $310.4M in 2024 from $120.0M in 2023 and a $161.2M operating loss in 2022... Management also cautions that operating expenses are expected to continue increasing as the business expands.",
+      "reasoning": "The context supports the ground truth answer by showing a recent shift from GAAP losses in 2022 to profitability in 2024, while also stating that operating expenses are expected to continue increasing as the business expands. This aligns with the answer that profitability is recent and fragile while costs are rising.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's profitability improved sharply in FY2024... net income attributable to common stockholders rose to $462.2M from $209.8M in 2023 (about +120%), after a $373.7M loss in 2022. Operating income turned to $310.4M in 2024 from $120.0M in 2023 and a $161.2M operating loss in 2022... Management also cautions that operating expenses are expected to continue increasing as the business expands.\",\n  \"reasoning\": \"The context supports the ground truth answer by showing a recent shift from GAAP losses in 2022 to profitability in 2024, while also stating that operating expenses are expected to continue increasing as the business expands. This aligns with the answer that profitability is recent and fragile while costs are rising.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-02",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's revenue mix is shifting toward faster commercial growth while government remains the larger segment... Government revenue was $1.570B (55% of 2024 revenue) versus $1.222B in 2023, up $347.4M or 28%; commercial revenue was $1.296B (45% of revenue) versus $1.003B, up $293.1M or 29%... commercial—especially U.S. commercial—is growing faster and gradually raising commercial's share of the mix.",
+      "reasoning": "The context directly supports the ground truth answer by showing that government remains the larger revenue segment while commercial revenue is increasing and gradually raising its share of the mix. It also notes growth driven by deeper adoption within existing customers, consistent with the claim that account relationships have deepened.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's revenue mix is shifting toward faster commercial growth while government remains the larger segment... Government revenue was $1.570B (55% of 2024 revenue) versus $1.222B in 2023, up $347.4M or 28%; commercial revenue was $1.296B (45% of revenue) versus $1.003B, up $293.1M or 29%... commercial—especially U.S. commercial—is growing faster and gradually raising commercial's share of the mix.\",\n  \"reasoning\": \"The context directly supports the ground truth answer by showing that government remains the larger revenue segment while commercial revenue is increasing and gradually raising its share of the mix. It also notes growth driven by deeper adoption within existing customers, consistent with the claim that account relationships have deepened.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-03",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir identifies four market-risk categories — fluctuations in the value of its investments, interest rates, foreign currency exchange, and inflation — but frames the most significant exposure as the valuation risk on its equity investments.",
+      "reasoning": "The context directly supports the ground truth by identifying equity valuation risk as the most significant market exposure and describing interest rate, foreign currency, and inflation risks as not material or less significant.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir identifies four market-risk categories — fluctuations in the value of its investments, interest rates, foreign currency exchange, and inflation — but frames the most significant exposure as the valuation risk on its equity investments.\",\n  \"reasoning\": \"The context directly supports the ground truth by identifying equity valuation risk as the most significant market exposure and describing interest rate, foreign currency, and inflation risks as not material or less significant.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-04",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "The trend is consistent, accelerating growth: year-over-year increases were roughly 41% (2021), 24% (2022), 17% (2023), and 29% (2024).",
+      "reasoning": "The context directly supports the ground truth answer by showing revenue increased every year, with solid year-over-year growth, and a significant uptick in 2024 (29% growth) compared with 2023 (17%) and 2022 (24%).",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"The trend is consistent, accelerating growth: year-over-year increases were roughly 41% (2021), 24% (2022), 17% (2023), and 29% (2024).\",\n  \"reasoning\": \"The context directly supports the ground truth answer by showing revenue increased every year, with solid year-over-year growth, and a significant uptick in 2024 (29% growth) compared with 2023 (17%) and 2022 (24%).\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-05",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's revenue grew every year from 2020 through 2024, but the growth rate decelerated sharply in 2022 and 2023 before re-accelerating in 2024. Reported total revenue ... 2021 $1,541.9M (+41.1%); 2022 $1,905.9M (+23.6%); 2023 $2,225.0M (+16.7%); 2024 $2,865.5M (+28.8%). So the trend is: very strong growth in 2021, a marked slowdown through 2022–2023 (trough of ~16.7% in 2023), then a rebound to ~28.8% in 2024.",
+      "reasoning": "The context supports the ground truth answer by showing that revenue increased every year while the growth rate slowed in 2022 and 2023, becoming more variable with a rebound in 2024. Although the context does not discuss future deceleration risk, it provides consistent evidence for the revenue increase and growth-rate slowdown/variability components of the answer.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's revenue grew every year from 2020 through 2024, but the growth rate decelerated sharply in 2022 and 2023 before re-accelerating in 2024. Reported total revenue ... 2021 $1,541.9M (+41.1%); 2022 $1,905.9M (+23.6%); 2023 $2,225.0M (+16.7%); 2024 $2,865.5M (+28.8%). So the trend is: very strong growth in 2021, a marked slowdown through 2022–2023 (trough of ~16.7% in 2023), then a rebound to ~28.8% in 2024.\",\n  \"reasoning\": \"The context supports the ground truth answer by showing that revenue increased every year while the growth rate slowed in 2022 and 2023, becoming more variable with a rebound in 2024. Although the context does not discuss future deceleration risk, it provides consistent evidence for the revenue increase and growth-rate slowdown/variability components of the answer.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-06",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's business centers on four principal software platforms... Palantir Gotham, Palantir Foundry, Palantir Apollo, and Palantir Artificial Intelligence Platform (AIP). Gotham and Foundry are the core data-integration \"central operating systems\"... AIP, first deployed in 2023, is the newest platform and represents the key evolution: it layers generative AI/LLMs onto Gotham and Foundry... Apollo... is a cloud-agnostic control layer... Management describes the platforms as a bundleable single ecosystem, with AIP providing an integrated AI architecture across Gotham and Foundry, all backed by Apollo.",
+      "reasoning": "The context identifies Gotham and Foundry as core platforms, Apollo as a deployment-enabling control layer, and AIP as a recently introduced platform layered onto and bundled with existing platforms, with the overall ecosystem being integrated to drive adoption. This directly supports the ground truth answer.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's business centers on four principal software platforms... Palantir Gotham, Palantir Foundry, Palantir Apollo, and Palantir Artificial Intelligence Platform (AIP). Gotham and Foundry are the core data-integration \\\"central operating systems\\\"... AIP, first deployed in 2023, is the newest platform and represents the key evolution: it layers generative AI/LLMs onto Gotham and Foundry... Apollo... is a cloud-agnostic control layer... Management describes the platforms as a bundleable single ecosystem, with AIP providing an integrated AI architecture across Gotham and Foundry, all backed by Apollo.\",\n  \"reasoning\": \"The context identifies Gotham and Foundry as core platforms, Apollo as a deployment-enabling control layer, and AIP as a recently introduced platform layered onto and bundled with existing platforms, with the overall ecosystem being integrated to drive adoption. This directly supports the ground truth answer.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-07",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's direct exposure to equity valuation volatility has been modest and has recently shrunk in reported impact, even as its holdings grew. For FY2024, net unrealized gains on publicly-traded equity securities held at period end were immaterial, versus net unrealized losses of $4.5 million in FY2023 and $197.3 million in FY2022 — a sharp decline in volatility-driven P&L impact. The company also accepts securities as noncash consideration ($58.7M in 2024, $41.7M in 2023, $6.8M in 2022), which it says may add volatility to the statement of operations.",
+      "reasoning": "The context indicates that equity valuation volatility has recently been modest and shrinking in reported P&L impact even as holdings grew, and that securities accepted as noncash consideration may add volatility. This is consistent with the ground truth answer's characterization of ongoing but manageable valuation volatility, even though the context does not explicitly mention early/growth-stage illiquid holdings or sales of public holdings.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's direct exposure to equity valuation volatility has been modest and has recently shrunk in reported impact, even as its holdings grew. For FY2024, net unrealized gains on publicly-traded equity securities held at period end were immaterial, versus net unrealized losses of $4.5 million in FY2023 and $197.3 million in FY2022 — a sharp decline in volatility-driven P&L impact. The company also accepts securities as noncash consideration ($58.7M in 2024, $41.7M in 2023, $6.8M in 2022), which it says may add volatility to the statement of operations.\",\n  \"reasoning\": \"The context indicates that equity valuation volatility has recently been modest and shrinking in reported P&L impact even as holdings grew, and that securities accepted as noncash consideration may add volatility. This is consistent with the ground truth answer's characterization of ongoing but manageable valuation volatility, even though the context does not explicitly mention early/growth-stage illiquid holdings or sales of public holdings.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-08",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Net income (NetIncomeLoss): - FY2020: -$1,166.4M - FY2021: -$520.4M - FY2022: -$373.7M - FY2023: +$209.8M (first profitable year) - FY2024: +$462.2M (up ~120% vs FY2023). Overall: losses narrowed each year from 2020 through 2022, the company turned profitable in FY2023, and profitability roughly doubled in FY2024, with both operating and net income positive and growing.",
+      "reasoning": "The context directly supports the ground truth answer by showing a progression from losses to positive net income in 2023 and materially higher net income in 2024, along with positive and growing operating results and improved margins.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Net income (NetIncomeLoss): - FY2020: -$1,166.4M - FY2021: -$520.4M - FY2022: -$373.7M - FY2023: +$209.8M (first profitable year) - FY2024: +$462.2M (up ~120% vs FY2023). Overall: losses narrowed each year from 2020 through 2022, the company turned profitable in FY2023, and profitability roughly doubled in FY2024, with both operating and net income positive and growing.\",\n  \"reasoning\": \"The context directly supports the ground truth answer by showing a progression from losses to positive net income in 2023 and materially higher net income in 2024, along with positive and growing operating results and improved margins.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-09",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir's customer base is concentrated in a small set of large, long-standing customers... because a limited number of customers account for a substantial portion of revenue, if existing customers do not make subsequent purchases or renew, or if relationships with the largest customers are impaired or terminated, revenue could decline and results of operations would be adversely affected.",
+      "reasoning": "The context directly supports the ground truth answer by stating that the customer base is concentrated and that a limited number of customers account for a substantial portion of revenue, creating risk if those customers reduce purchases, do not renew, or terminate relationships.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir's customer base is concentrated in a small set of large, long-standing customers... because a limited number of customers account for a substantial portion of revenue, if existing customers do not make subsequent purchases or renew, or if relationships with the largest customers are impaired or terminated, revenue could decline and results of operations would be adversely affected.\",\n  \"reasoning\": \"The context directly supports the ground truth answer by stating that the customer base is concentrated and that a limited number of customers account for a substantial portion of revenue, creating risk if those customers reduce purchases, do not renew, or terminate relationships.\"\n}"
+    },
+    {
+      "question_id": "FQA-1321655-10",
+      "company_cik": "1321655",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Palantir (CIK 1321655) scales primarily by expanding within existing accounts rather than by customer count: management states that increasing the size and number of deployments at existing customers is a major part of its growth strategy... The visible trend in customer relationships is deepening and broadening: average revenue from the top 20 customers over the trailing twelve months ended Dec 31, 2024 was $64.6 million, up 18% from $54.6 million in the comparable 2023 period, which the company cites as evidence of expanding relationships with existing customers.",
+      "reasoning": "The context directly supports the ground truth answer by showing the company is scaling through larger and more numerous deployments within existing accounts and that customer relationships are deepening, as evidenced by increased average revenue from top accounts and growth driven mainly by existing customers.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Palantir (CIK 1321655) scales primarily by expanding within existing accounts rather than by customer count: management states that increasing the size and number of deployments at existing customers is a major part of its growth strategy... The visible trend in customer relationships is deepening and broadening: average revenue from the top 20 customers over the trailing twelve months ended Dec 31, 2024 was $64.6 million, up 18% from $54.6 million in the comparable 2023 period, which the company cites as evidence of expanding relationships with existing customers.\",\n  \"reasoning\": \"The context directly supports the ground truth answer by showing the company is scaling through larger and more numerous deployments within existing accounts and that customer relationships are deepening, as evidenced by increased average revenue from top accounts and growth driven mainly by existing customers.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-01",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Abbott's global supply chain is \"large and complex,\" and disruptions \"could negatively affect Abbott's results of operations\"... It attributes past supply chain challenges to the COVID-19 pandemic and macroeconomic conditions such as inflationary pressures and labor shortages \"in the early part of the decade,\" which \"adversely impacted the cost and availability of certain raw materials, supplies, and services.\"",
+      "reasoning": "The context supports the ground truth answer by characterizing supply chain disruptions as an ongoing risk that could negatively affect results and by noting that past disruptions, notably during the COVID-19 period, increased costs and constrained the availability of raw materials and supplies.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Abbott's global supply chain is \\\"large and complex,\\\" and disruptions \\\"could negatively affect Abbott's results of operations\\\"... It attributes past supply chain challenges to the COVID-19 pandemic and macroeconomic conditions such as inflationary pressures and labor shortages \\\"in the early part of the decade,\\\" which \\\"adversely impacted the cost and availability of certain raw materials, supplies, and services.\\\"\",\n  \"reasoning\": \"The context supports the ground truth answer by characterizing supply chain disruptions as an ongoing risk that could negatively affect results and by noting that past disruptions, notably during the COVID-19 period, increased costs and constrained the availability of raw materials and supplies.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-02",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "INCORRECT_INFO",
+      "evidence_text": "The recent trend is a shift toward Medical Devices as the growth engine and largest segment, while Diagnostics has declined sharply from its pandemic-era peak ($16.47B in 2022, down 39.4% in 2023 and a further 6.5% in 2024) as COVID-19 testing demand fell",
+      "reasoning": "The context correctly identifies Abbott's four segments, but it directly contradicts the ground truth's claim that diagnostics has been a recent growth driver alongside medical devices. According to the context, Diagnostics has declined sharply as COVID-19 testing demand fell, while Medical Devices alone is described as the growth engine and largest segment.",
+      "raw_judge_response": "{\n  \"context_quality\": \"INCORRECT_INFO\",\n  \"evidence_text\": \"The recent trend is a shift toward Medical Devices as the growth engine and largest segment, while Diagnostics has declined sharply from its pandemic-era peak ($16.47B in 2022, down 39.4% in 2023 and a further 6.5% in 2024) as COVID-19 testing demand fell\",\n  \"reasoning\": \"The context correctly identifies Abbott's four segments, but it directly contradicts the ground truth's claim that diagnostics has been a recent growth driver alongside medical devices. According to the context, Diagnostics has declined sharply as COVID-19 testing demand fell, while Medical Devices alone is described as the growth engine and largest segment.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-03",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "foreign subsidiaries use FX forward contracts to hedge anticipated intercompany purchases in non-USD functional currencies, designated as cash flow hedges... forwards manage FX-denominated intercompany loans, trade payables/receivables and third-party payables/receivables... Non-designated forward notional grew from $13.8B to $16.2B (+$2.4B, ~17%), while cash-flow hedge notional slipped from $7.3B to $7.0B.",
+      "reasoning": "The context states that Abbott uses foreign currency forward contracts to hedge intercompany purchases, intercompany loans, and trade payables/receivables, matching the ground truth. It also shows total forward notional increased modestly from about $21.1B to $23.2B, supporting a slight rise in hedged foreign-exchange exposure in 2024.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"foreign subsidiaries use FX forward contracts to hedge anticipated intercompany purchases in non-USD functional currencies, designated as cash flow hedges... forwards manage FX-denominated intercompany loans, trade payables/receivables and third-party payables/receivables... Non-designated forward notional grew from $13.8B to $16.2B (+$2.4B, ~17%), while cash-flow hedge notional slipped from $7.3B to $7.0B.\",\n  \"reasoning\": \"The context states that Abbott uses foreign currency forward contracts to hedge intercompany purchases, intercompany loans, and trade payables/receivables, matching the ground truth. It also shows total forward notional increased modestly from about $21.1B to $23.2B, supporting a slight rise in hedged foreign-exchange exposure in 2024.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-04",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "In 2024 management approved plans to streamline Diagnostic, Medical Devices, Established Pharmaceutical and Nutritional operations... Abbott recorded $129 million of employee severance/other charges... plus $34 million inventory charges and $12 million fixed-asset impairments... In Q2 2024 Abbott sold a non-core Established Pharmaceutical Products business, recording a ~$143 million loss in Other (income) expense, net (including $116 million of cumulative foreign-currency translation adjustment)... No material 2024 acquisitions were disclosed; the 2023 deals were Cardiovascular Systems ($851 million, April 2023) and Bigfoot Biomedical (September 2023). Dividends declared rose 7.7% to $2.24/share ($3.8 billion paid).",
+      "reasoning": "The context provides supporting evidence for most components of the ground truth answer: restructuring actions with severance, inventory charges and impairments; the sale of a non-core Established Pharmaceutical business with a related loss and cumulative foreign-currency translation adjustment; background on the Bigfoot and CSI acquisitions; and dividends. It does not mention share buybacks, but it still supplies substantial relevant information consistent with the answer.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"In 2024 management approved plans to streamline Diagnostic, Medical Devices, Established Pharmaceutical and Nutritional operations... Abbott recorded $129 million of employee severance/other charges... plus $34 million inventory charges and $12 million fixed-asset impairments... In Q2 2024 Abbott sold a non-core Established Pharmaceutical Products business, recording a ~$143 million loss in Other (income) expense, net (including $116 million of cumulative foreign-currency translation adjustment)... No material 2024 acquisitions were disclosed; the 2023 deals were Cardiovascular Systems ($851 million, April 2023) and Bigfoot Biomedical (September 2023). Dividends declared rose 7.7% to $2.24/share ($3.8 billion paid).\",\n  \"reasoning\": \"The context provides supporting evidence for most components of the ground truth answer: restructuring actions with severance, inventory charges and impairments; the sale of a non-core Established Pharmaceutical business with a related loss and cumulative foreign-currency translation adjustment; background on the Bigfoot and CSI acquisitions; and dividends. It does not mention share buybacks, but it still supplies substantial relevant information consistent with the answer.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-05",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "The risks it highlights are: (1) transactions may not be completed in a timely manner, on a cost-effective basis, or at all, and expected benefits may not be realized; (2) acquired products and technologies may not succeed or may require significantly greater resources and investments than anticipated; (3) Abbott may fail to integrate acquisitions successfully or transition disposed businesses efficiently; (4) it could incur or assume significant debt and unknown or contingent liabilities; and (5) it could experience negative effects on reported results from acquisition- or disposition-related charges, amortization of intangibles, and impairment charges for long-lived assets. These effects could deteriorate Abbott's credit rating, increase borrowing costs and interest expense, and decrease liquidity.",
+      "reasoning": "The context directly lists risks related to acquisitions, dispositions, and strategic alliances, including integration challenges, significant debt, contingent liabilities, impairment charges, negative profitability effects, and reduced credit flexibility. This aligns with and provides evidence for the ground truth answer.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"The risks it highlights are: (1) transactions may not be completed in a timely manner, on a cost-effective basis, or at all, and expected benefits may not be realized; (2) acquired products and technologies may not succeed or may require significantly greater resources and investments than anticipated; (3) Abbott may fail to integrate acquisitions successfully or transition disposed businesses efficiently; (4) it could incur or assume significant debt and unknown or contingent liabilities; and (5) it could experience negative effects on reported results from acquisition- or disposition-related charges, amortization of intangibles, and impairment charges for long-lived assets. These effects could deteriorate Abbott's credit rating, increase borrowing costs and interest expense, and decrease liquidity.\",\n  \"reasoning\": \"The context directly lists risks related to acquisitions, dispositions, and strategic alliances, including integration challenges, significant debt, contingent liabilities, impairment charges, negative profitability effects, and reduced credit flexibility. This aligns with and provides evidence for the ground truth answer.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-06",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Abbott is primarily an international company, and that focus has remained stable-to-slightly-increasing in recent years. In fiscal 2024 ... U.S. net sales to external customers were $16,323 million out of $41,950 million consolidated, or about 38.9%; non-U.S. sales were therefore about $25,627 million, or roughly 61.1% of total net sales.",
+      "reasoning": "The context directly supports the ground truth answer that Abbott is primarily international and that this geographic focus has remained stable, even slightly increasing, by providing non-U.S. sales representing about 61.1% of total net sales and describing the international focus as stable-to-slightly-increasing.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Abbott is primarily an international company, and that focus has remained stable-to-slightly-increasing in recent years. In fiscal 2024 ... U.S. net sales to external customers were $16,323 million out of $41,950 million consolidated, or about 38.9%; non-U.S. sales were therefore about $25,627 million, or roughly 61.1% of total net sales.\",\n  \"reasoning\": \"The context directly supports the ground truth answer that Abbott is primarily international and that this geographic focus has remained stable, even slightly increasing, by providing non-U.S. sales representing about 61.1% of total net sales and describing the international focus as stable-to-slightly-increasing.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-07",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Abbott's interest-rate exposure is modest and has been trending down in scale, with the company characterizing interest-rate risk as immaterial. In its 2024 Form 10-K (fiscal year ended Dec. 31, 2024), Abbott states that a hypothetical 100-basis-point change in interest rates \"would not have a material effect on cash flows, income or fair values.\" ... the fair value of long-term debt declined from $14.8B (2023) to $13.7B (2024) ... Abbott uses interest-rate hedge contracts (fair-value hedges) with notional values of about $2.2B at both Dec. 31, 2024 and 2023 to convert a portion of fixed-rate debt to variable rate",
+      "reasoning": "The context directly supports the ground truth answer: it states Abbott uses interest-rate hedge contracts to manage fair-value exposure on some debt, notes the fair value of long-term debt declined from 2023 to 2024, and quotes management that a 100-basis-point rate change would not be material, indicating interest-rate risk is relatively contained.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Abbott's interest-rate exposure is modest and has been trending down in scale, with the company characterizing interest-rate risk as immaterial. In its 2024 Form 10-K (fiscal year ended Dec. 31, 2024), Abbott states that a hypothetical 100-basis-point change in interest rates \\\"would not have a material effect on cash flows, income or fair values.\\\" ... the fair value of long-term debt declined from $14.8B (2023) to $13.7B (2024) ... Abbott uses interest-rate hedge contracts (fair-value hedges) with notional values of about $2.2B at both Dec. 31, 2024 and 2023 to convert a portion of fixed-rate debt to variable rate\",\n  \"reasoning\": \"The context directly supports the ground truth answer: it states Abbott uses interest-rate hedge contracts to manage fair-value exposure on some debt, notes the fair value of long-term debt declined from 2023 to 2024, and quotes management that a 100-basis-point rate change would not be material, indicating interest-rate risk is relatively contained.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-08",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "CORRECT_INFO",
+      "evidence_text": "Abbott's overall profitability rose sharply in 2024, but the increase was driven mainly by a non-cash tax item rather than by operations. Net earnings jumped to $13,402 million in 2024 from $5,723 million in 2023 (+134%), lifting net margin to about 31.9% of $41,950 million net sales. Operating performance improved only modestly: operating earnings rose to $6,825 million from $6,478 million (+5.4%) on net sales of $41,950 million vs. $40,109 million, while earnings before taxes increased to $7,013 million from $6,664 million. The dominant driver was taxes: the effective tax rate swung to a benefit of (91.1)% in 2024 from 14.1% expense in 2023, because fourth-quarter 2024 taxes included $7.5 billion of non-cash valuation allowance releases tied to restructuring of certain foreign affiliates and confirmation of tax filing positions (taxes on earnings were a benefit of $6,389 million in 2024 vs. $941 million expense in 2023).",
+      "reasoning": "The context directly supports the ground truth answer: it states profitability rose sharply in 2024, driven mainly by a non-cash tax item rather than operations, with net earnings jumping significantly while operating earnings improved only modestly. The tax benefit is identified as the dominant driver.",
+      "raw_judge_response": "{\n  \"context_quality\": \"CORRECT_INFO\",\n  \"evidence_text\": \"Abbott's overall profitability rose sharply in 2024, but the increase was driven mainly by a non-cash tax item rather than by operations. Net earnings jumped to $13,402 million in 2024 from $5,723 million in 2023 (+134%), lifting net margin to about 31.9% of $41,950 million net sales. Operating performance improved only modestly: operating earnings rose to $6,825 million from $6,478 million (+5.4%) on net sales of $41,950 million vs. $40,109 million, while earnings before taxes increased to $7,013 million from $6,664 million. The dominant driver was taxes: the effective tax rate swung to a benefit of (91.1)% in 2024 from 14.1% expense in 2023, because fourth-quarter 2024 taxes included $7.5 billion of non-cash valuation allowance releases tied to restructuring of certain foreign affiliates and confirmation of tax filing positions (taxes on earnings were a benefit of $6,389 million in 2024 vs. $941 million expense in 2023).\",\n  \"reasoning\": \"The context directly supports the ground truth answer: it states profitability rose sharply in 2024, driven mainly by a non-cash tax item rather than operations, with net earnings jumping significantly while operating earnings improved only modestly. The tax benefit is identified as the dominant driver.\"\n}"
+    },
+    {
+      "question_id": "FQA-1800-09",
+      "company_cik": "1800",
+      "status": "SCORED",
+      "context_quality": "INCORRECT_INFO",
+      "evidence_text": "They are not balanced — the portfolio is concentrated in Medical Devices, which accounted for about 45% of 2024 net sales, while the other three segments each contributed roughly 12%–22%.",
+      "reasoning": "The context describes Abbott's four segments as not balanced and concentrated in Medical Devices, which directly contradicts the ground truth answer that the portfolio is balanced and diversified rather than reliant on a single segment.",
+      "raw_judge_response": "{\n  \"context_quality\": \"INCORRECT_INFO\",\n  \"evidence_text\": \"They are not balanced — the portfolio is concentrated in Medical Devices, which accounted for about 45% of 2024 net sales, while the other three segments each contributed roughly 12%–22%.\",\n  \"reasoning\": \"The context describes Abbott's four segments as not balanced and concentrated in Medical Devices, which directly contradicts the ground truth answer that the portfolio is balanced and diversified rather than reliant on a single segment.\"\n}"
+    }
+  ],
+  "per_company": {
+    "1321655": {
+      "expected_questions": 10,
+      "missing_predictions": 0,
+      "empty_answers": 0,
+      "correct_info": 10,
+      "incorrect_info": 0,
+      "insufficient_info": 0,
+      "api_failed": 0,
+      "evaluation_complete": true,
+      "support_percentage": 100.0,
+      "incorrect_percentage": 0.0,
+      "insufficient_percentage": 0.0,
+      "api_failed_percentage": 0.0
+    },
+    "1800": {
+      "expected_questions": 9,
+      "missing_predictions": 0,
+      "empty_answers": 0,
+      "correct_info": 7,
+      "incorrect_info": 2,
+      "insufficient_info": 0,
+      "api_failed": 0,
+      "evaluation_complete": true,
+      "support_percentage": 77.77777777777779,
+      "incorrect_percentage": 22.22222222222222,
+      "insufficient_percentage": 0.0,
+      "api_failed_percentage": 0.0
+    }
+  },
+  "average_support_percentage": 88.88888888888889
+}

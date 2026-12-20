@@ -1,0 +1,9 @@
+{
+  "selected": "hybrid",
+  "split": "train only",
+  "criteria": "maximize train support count",
+  "hybrid_support": 33,
+  "basic_initial_support": 30,
+  "basic_pending_judge": 1,
+  "basic_support_upper_bound": 31
+}
